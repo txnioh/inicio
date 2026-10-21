@@ -27,7 +27,7 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 export default function App() {
   const { path, Article, Carrete, arrived } = usePageNavigation();
   if (path === '/jumper/ink') return <Suspense fallback={<main className="minimal-portfolio-page" aria-label="Cargando el taller de tinta" />}><CrabInk /></Suspense>;
-  if (path === '/jumper' || path === '/jumper/marea' || path === '/jumper/skate') return <Suspense fallback={<main className="minimal-portfolio-page" aria-label="Loading Jumper" />}><Jumper key={path} variant={path === '/jumper/skate' ? 'skate' : 'jumper'} initialSkin={path === '/jumper/marea' ? 'marea' : undefined} /></Suspense>;
+  if (path === '/jumper' || path === '/jumper/marea' || path === '/jumper/qinghua' || path === '/jumper/skate') return <Suspense fallback={<main className="minimal-portfolio-page" aria-label="Loading Jumper" />}><Jumper key={path} variant={path === '/jumper/skate' ? 'skate' : 'jumper'} initialSkin={path === '/jumper/marea' ? 'marea' : path === '/jumper/qinghua' ? 'qinghua' : undefined} /></Suspense>;
   if (path === '/neural') return <Suspense fallback={<main style={{ position: 'fixed', inset: 0, background: '#000' }} aria-label="Cargando la red neuronal" />}><Neural /></Suspense>;
   if (path === '/acuarela') return <Suspense fallback={<main className="minimal-portfolio-page" aria-label="Loading Acuarela" />}><Acuarela /></Suspense>;
   if (path === '/critters') return <Suspense fallback={<main className="minimal-portfolio-page" aria-label="Loading critters" />}><Critters /></Suspense>;

@@ -54,6 +54,7 @@ export default function CrabInk() {
     try{
       studio=new InkStudio(host.current!,output.current!,{...settings},value=>{if(active){setStats(value);if(value.progress>0)setHasMarks(true);}},message=>{if(active)setError(message);});
       engine.current=studio;
+      if(new URLSearchParams(location.search).has('retrato'))studio.view('portrait');
       void studio.load().catch(reason=>{if(active){setError(reason instanceof Error?reason.message:'No se pudo iniciar el taller.');studio?.dispose();engine.current=null;}});
     }catch(reason){setError(reason instanceof Error?reason.message:'No se pudo crear la vista 3D.');}
     return()=>{active=false;studio?.dispose();engine.current=null;document.title=oldTitle;document.documentElement.lang=oldLang;};

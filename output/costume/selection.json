@@ -1,0 +1,12 @@
+{
+  "stage": "concept",
+  "route": "display-only skin (kk-skin-package/3)",
+  "candidates": [
+    {"id": "moke", "title": "墨客 Mòkè, ink scholar", "render": "candidato-a-moke.jpg"},
+    {"id": "qinghua", "title": "青花 Qīnghuā, blue-and-white porcelain", "render": "candidato-b-qinghua.png"},
+    {"id": "wusha", "title": "乌纱 Wūshā, Song official's winged hat", "render": "candidato-c-wusha.png"}
+  ],
+  "selected": "qinghua",
+  "confirmation": "Explicit choice by the author in chat on 2026-10-21: \"B · 青花 porcelana\", then \"lo de porcelana hazlo mas detallado\".",
+  "references": "Ming blue-and-white porcelain motifs: double lotus medallion, ruyi cloud heads, wave scales, scrolling lotus (缠枝莲), lotus-petal panels."
+}

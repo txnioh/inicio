@@ -1,6 +1,6 @@
 # Jumper in the official simulator
 
-Marea and the two downhill runs as packages for KingKong's toolkit
+Marea, Qinghua and the two downhill runs as packages for KingKong's toolkit
 ([jumper-design](https://github.com/KingKongRobotics/jumper-design), protocol
 v0.6), which the [BE UNLIMITED simulator](https://beunlimited.me/en/simulator)
 loads under *Appearance / Scene → Load mine*:
@@ -8,10 +8,11 @@ loads under *Appearance / Scene → Load mine*:
 | File | Kind | What it is |
 | --- | --- | --- |
 | `marea-v1.skin` | `kk-skin-package/3` | Marea: the original shell with two antennae and round eyes, four shell colours, recoloured limbs |
+| `qinghua-v1.skin` | `kk-skin-package/3` | Qinghua (青花): Jumper as Ming blue-and-white porcelain, a lid knob and pale-cobalt eyes, porcelain limbs |
 | `jumper-street-run.map` | `kk-scene-package/2` | *Calle*: the obstacle street, skateboard, Marea as default robot |
 | `jumper-coast-road.map` | `kk-scene-package/2` | *Costa*: the coast road, longboard, Marea as default robot |
 
-All three pass jumper-design's `verify-package` against the trusted `jumper`
+All four pass jumper-design's `verify-package` against the trusted `jumper`
 profile, with MuJoCo loading. The maps also pass its default-robot composition
 and spawn-support audit. Those checks cover package integrity and model
 loading. They do not establish visual fidelity in the website renderer,
@@ -29,6 +30,29 @@ Results: seam p95 0.07 mm (limit 0.25), whole robot 41 links and 22 joints,
 URDF matching MJCF, and masses, inertia and collision unchanged. The eyes are
 part of the shell visual, because a `.skin` may only recolour the display
 module.
+
+## Qinghua
+
+Made by jumper-design's appearance workflow: three distinct candidates were
+rendered on the real model (墨客 ink scholar, 青花 porcelain, 乌纱 official's
+hat, in `output/costume/`) and the author chose 青花, then asked for more
+detail; `output/costume/selection.json` records the choice.
+
+`qinghua_shell.py` ports `paint` from `src/app/jumper/qinghua.ts`: a double
+lotus medallion and a ring of dots on the crown, ruyi cloud heads on the
+corners, then girth bands between cobalt fillets (wave scales, a scrolling
+lotus vine with blossoms, lotus-petal panels, a cobalt foot), plus the jewel
+lid knob and the eyes, in four AMS colours (white glaze, cobalt, pale wash,
+heaped cobalt). Triangles are split until no edge exceeds 1.25 mm wherever the
+paint changes across them and 6 mm elsewhere; the inner face, never seen, is
+left as cast in white (354k faces). `qinghua_assemble.py` runs `assemble` with
+`faces=400000`, so the painted boundaries are not simplified, and recolours
+the limbs (porcelain white, pale-wash hips and upper arms, cobalt pads, deep
+cobalt joints).
+
+Results: seam p95 0.07 mm (limit 0.25), whole robot 41 links and 22 joints,
+mass, inertia and collision unchanged, `verify-package` with the trusted
+profile and MuJoCo passing; package 14.7 MB. Renders: `output/qinghua-skin/`.
 
 ## The runs: a drop-in start
 
@@ -81,4 +105,8 @@ python marea_shell.py JUMPER_DESIGN SHELL_DIR
 python marea_assemble.py JUMPER_DESIGN SHELL_DIR SIM_DIR
 python scripts/shellflow.py export-skin --simulation SIM_DIR --profile robots/jumper/profile.json --id marea-v1 --title Marea --version 1.0.0 --author txnio --license Apache-2.0 --preview PREVIEW.png --output marea-v1.skin
 python build_maps.py JUMPER_DESIGN RUNS_DIR marea-v1.skin OUT_DIR
+python qinghua_shell.py JUMPER_DESIGN QINGHUA_SHELL
+python qinghua_assemble.py JUMPER_DESIGN QINGHUA_SHELL QINGHUA_SIM
+python scripts/shellflow.py export-skin --simulation QINGHUA_SIM --profile robots/jumper/profile.json --id qinghua-v1 --title Qinghua --version 1.0.0 --author txnio --license Apache-2.0 --preview PREVIEW.png --output qinghua-v1.skin
+python scripts/shellflow.py verify-package qinghua-v1.skin --profile robots/jumper/profile.json --mujoco
 ```

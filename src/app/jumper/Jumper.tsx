@@ -173,7 +173,7 @@ export default function Jumper({ variant = 'jumper', initialSkin }: { variant?: 
       <label className="jumper-setting">{t.collisions}<input type="checkbox" checked={collision} onChange={event => { setCollision(event.target.checked); engine.current?.setCollision(event.target.checked); }} /></label>
       <div className="jumper-setting"><span>{t.camera}</span><div className="jumper-views"><button onClick={() => engine.current?.cameraView('iso')}>3D</button><button onClick={() => engine.current?.cameraView('front')}>{t.front}</button><button onClick={() => engine.current?.cameraView('top')}>{t.top}</button></div></div>
       <div className="jumper-measurements"><span>{(stats.height * 100).toFixed(1)} cm</span><span>{stats.simRate.toFixed(2)}×</span><span>{stats.contacts} {t.contacts}</span></div>
-      <p className="jumper-provenance">{skin === 'marea' ? <>{t.mareaSkin}<br /></> : null}{t.provenance[0]}<br />{t.provenance[1]}</p>
+      <p className="jumper-provenance">{skin === 'marea' ? <>{t.mareaSkin}<br /></> : skin === 'qinghua' ? <>{t.qinghuaSkin}<br /></> : null}{t.provenance[0]}<br />{t.provenance[1]}</p>
       <div className="jumper-setting"><span>{t.language}</span><div className="jumper-views">{langs.map(item => <button key={item.id} lang={item.id === 'zh' ? 'zh-CN' : 'en'} aria-pressed={lang === item.id} onClick={() => setLang(item.id)}>{item.name}</button>)}</div></div>
       <div className="jumper-links"><a href="https://github.com/KingKongRobotics/jumper" target="_blank" rel="noreferrer">Repo ↗</a><a href="https://beunlimited.me/en/simulator" target="_blank" rel="noreferrer">{t.simulator} ↗</a></div>
     </section> : null}

@@ -1,4 +1,4 @@
-export type SkinId = 'original' | 'sand' | 'sage' | 'silver' | 'marea';
+export type SkinId = 'original' | 'sand' | 'sage' | 'silver' | 'marea' | 'qinghua';
 import type { Parity } from './controller';
 import type { SkateStats } from './skate';
 
@@ -18,6 +18,7 @@ export const skins: { id: SkinId; shell: string; limb: string }[] = [
   { id: 'sage', shell: '#82967b', limb: '#bdc7b4' },
   { id: 'silver', shell: '#b5bcc5', limb: '#ced2d7' },
   { id: 'marea', shell: '#1f5673', limb: '#ff7a59' },
+  { id: 'qinghua', shell: '#22418f', limb: '#f3f2ec' },
 ];
 
 export interface Joint { name: string; min: number; max: number; home: number }

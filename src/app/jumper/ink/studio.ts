@@ -4,12 +4,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 import { mujocoModule, type AssetManifest } from '../assets';
+import { dressQinghua } from '../qinghua';
 import { deposit, type BrushSettings, type Paper, type Stroke } from './brush';
 import { InkPhysics, brushGeometry } from './physics';
 
 export type StudioStats = { ready: boolean; running: boolean; done: boolean; progress: number; force: number; contacts: number; speed: number; error: number; ink: number; stroke: number; total: number; torque: number; warning: string };
 export const initialStats: StudioStats = { ready: false, running: false, done: false, progress: 0, force: 0, contacts: 0, speed: 0, error: 0, ink: 1, stroke: 0, total: 0, torque: 0, warning: '' };
-export type View = 'studio' | 'paper' | 'brush';
+export type View = 'studio' | 'paper' | 'brush' | 'portrait';
 
 const background = '#efeee9';
 // Tuft skin: rings along the filaments, each the convex outline of the physical hairs.
@@ -190,7 +191,10 @@ export class InkStudio {
           : physical(color, { roughness: .7, sheen: .4, sheenRoughness: .8, sheenColor: '#ffffff' }));
       }
       const material = v.body.startsWith('LF_') && !v.body.startsWith('LF_shoulder') ? this.ghost(materials.get(key)!.clone()) : materials.get(key)!;
-      this.attach(new THREE.Mesh(geometries[v.geometry], material), mj.mj_name2id(this.physics.model, 1, v.body), new THREE.Vector3(...v.position), new THREE.Quaternion(v.quaternion[1], v.quaternion[2], v.quaternion[3], v.quaternion[0]));
+      // The calligrapher wears 青花, Jumper's blue-and-white porcelain costume.
+      const mesh = new THREE.Mesh(geometries[v.geometry], this.ghosts.includes(material) ? material : material.clone());
+      dressQinghua(v.name, mesh as unknown as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>);
+      this.attach(mesh, mj.mj_name2id(this.physics.model, 1, v.body), new THREE.Vector3(...v.position), new THREE.Quaternion(v.quaternion[1], v.quaternion[2], v.quaternion[3], v.quaternion[0]));
     }
   }
 
@@ -336,6 +340,8 @@ export class InkStudio {
       this.orbit.target.set(tip.x, tip.y, tip.z + .05);
       this.camera.position.copy(this.orbit.target).addScaledVector(new THREE.Vector3(.75, -1, .32).normalize(), .36 * far);
     }
+    // A portrait of the costume, from the front and above (?retrato in the address).
+    else if (view === 'portrait') { this.orbit.target.set(.01, .02, .08); this.camera.position.copy(this.orbit.target).addScaledVector(new THREE.Vector3(1, -.35, .9).normalize(), .62 * far); }
     else { this.orbit.target.set(p.x * .55, p.y * .5, .055); this.camera.position.copy(this.orbit.target).addScaledVector(new THREE.Vector3(1, .32, .72).normalize(), .95 * far); }
     this.orbit.update();
   }

@@ -11,7 +11,9 @@ and could not be entered in the Crab Robot challenge. It reuses the exact CAD
 bodies, collision meshes and controller. The antennae and eyes attach to the
 shell/display meshes as visual decoration (tagged `dress`, so another skin
 removes them), not extra physical bodies. `/jumper/marea` opens the playground
-already in it. The chosen skin is kept in the browser and follows Jumper into
+already in it. Qinghua (青花), Jumper as Ming blue-and-white porcelain, is the other
+original skin (`qinghua.ts`, `/jumper/qinghua`): its shell is repainted per triangle and
+gets a lid knob, exactly as its `.skin` package (see `jumper-official-packages.md`). The chosen skin is kept in the browser and follows Jumper into
 the downhill runs; the board keeps its own colours.
 
 The record button (bottom left, a circle) films the 3D view for X or YouTube:
