@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { BokehShader } from 'three/addons/shaders/BokehShader.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { dressMarea } from './marea';
-import { dressQinghua } from './qinghua';
+import { dressQinghua, plainMaterial } from './qinghua';
 import { buildPortals, pad, type PortalId } from './portals';
 import type { Lang } from './i18n';
 /** Jumper's heading at the start of the playground: square to the signs, towards them. */
@@ -690,9 +690,8 @@ export class Playground {
       const material = drawable.mesh.material;
       // Undo Marea's antennae and eyes, then dress for the new skin.
       for (const child of [...drawable.mesh.children]) if (child.userData.dress) drawable.mesh.remove(child);
-      // Qinghua repaints the shell's triangles; any other skin gets the plain CAD mesh back.
-      if (drawable.mesh.userData.plain) { drawable.mesh.geometry.dispose(); drawable.mesh.geometry = drawable.mesh.userData.plain; delete drawable.mesh.userData.plain; }
-      material.vertexColors = false; material.needsUpdate = true;
+      // Qinghua paints the shell in its shader; any other skin gets the plain material back.
+      plainMaterial(material);
       material.roughness = 0.48;
       if (id === 'marea') { dressMarea(drawable.name, drawable.mesh); continue; }
       if (id === 'qinghua') { dressQinghua(drawable.name, drawable.mesh); continue; }

@@ -38,21 +38,41 @@ rendered on the real model (墨客 ink scholar, 青花 porcelain, 乌纱 officia
 hat, in `output/costume/`) and the author chose 青花, then asked for more
 detail; `output/costume/selection.json` records the choice.
 
-`qinghua_shell.py` ports `paint` from `src/app/jumper/qinghua.ts`: a double
-lotus medallion and a ring of dots on the crown, ruyi cloud heads on the
-corners, then girth bands between cobalt fillets (wave scales, a scrolling
-lotus vine with blossoms, lotus-petal panels, a cobalt foot), plus the jewel
-lid knob and the eyes, in four AMS colours (white glaze, cobalt, pale wash,
-heaped cobalt). Triangles are split until no edge exceeds 1.25 mm wherever the
-paint changes across them and 6 mm elsewhere; the inner face, never seen, is
-left as cast in white (354k faces). `qinghua_assemble.py` runs `assemble` with
-`faces=400000`, so the painted boundaries are not simplified, and recolours
-the limbs (porcelain white, pale-wash hips and upper arms, cobalt pads, deep
-cobalt joints).
+The decoration follows the zones of Yuan and Ming jars (references below): on
+the lid, a double-lotus medallion ringed with pearls inside a four-lobed cloud
+collar (云肩) of ruyi lappets holding lotus sprays, with cross-shaped clouds
+between them; hanging ruyi heads on the shoulder; a scrolling lotus (缠枝莲) on
+the belly; pointed lotus-petal panels (莲瓣) below; a classic scroll at the
+foot. Outlines are dark cobalt and fills a pale wash, in four AMS colours
+(white glaze, cobalt, pale wash, heaped cobalt).
 
-Results: seam p95 0.07 mm (limit 0.25), whole robot 41 links and 22 joints,
-mass, inertia and collision unchanged, `verify-package` with the trusted
-profile and MuJoCo passing; package 14.7 MB. Renders: `output/qinghua-skin/`.
+The CAD shell is made of long sliver triangles. Painting those per triangle,
+even after splitting them, gave saw-toothed edges and hatching on curves. So:
+
+- In the browser (`qinghua.ts`) the design is a GLSL function evaluated per
+  pixel on the original smooth shell, four samples per pixel: no triangle shows.
+- For the `.skin`, which can only colour triangles, `qinghua_shell.py` ports
+  that function line by line, remeshes the shell isotropically with pymeshlab
+  (near-equilateral triangles, 0.62–1.12 mm edges, within 0.03 mm of the CAD
+  surface, no T-junctions) and gives each triangle the majority colour of seven
+  samples (335k faces). Edges still step by about a millimetre: that is the
+  limit of per-triangle colour. The jewel lid knob and the eyes are part of the
+  shell; the browser draws an animated pixel face instead of the eye discs.
+
+`qinghua_assemble.py` runs `assemble` with `faces=400000`, so the paint is not
+simplified, and recolours the limbs (porcelain white, pale-wash hips and upper
+arms, cobalt pads, deep cobalt joints).
+
+Results (v1.1.0): seam p95 0.07 mm (limit 0.25), whole robot 41 links and 22
+joints, mass, inertia and collision unchanged, `verify-package` with the
+trusted profile and MuJoCo passing; package 21 MB. Renders:
+`output/qinghua-skin/`.
+
+References: the [Royal Collection jar and cover](https://col.rct.uk/collection/1125/jar-and-cover)
+(ruyi-head bands, lotus-petal foot band), [LACMA's Yuan plate](https://collections.lacma.org/object/18480)
+(cloud-collar panels), [Christie's early meiping](https://www.christies.com.cn/lot/lot-214036)
+(lotus lappets, cloud lappets on the shoulder) and
+[Hongzhi jars](https://orientalceramics.com/product/pair-of-hongzhi-jars-and-covers/) (lotus scrolls between ruyi-head borders).
 
 ## The runs: a drop-in start
 

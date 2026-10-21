@@ -12,8 +12,9 @@ bodies, collision meshes and controller. The antennae and eyes attach to the
 shell/display meshes as visual decoration (tagged `dress`, so another skin
 removes them), not extra physical bodies. `/jumper/marea` opens the playground
 already in it. Qinghua (青花), Jumper as Ming blue-and-white porcelain, is the other
-original skin (`qinghua.ts`, `/jumper/qinghua`): its shell is repainted per triangle and
-gets a lid knob, exactly as its `.skin` package (see `jumper-official-packages.md`). The chosen skin is kept in the browser and follows Jumper into
+original skin (`qinghua.ts`, `/jumper/qinghua`): its decoration is painted per pixel in the
+shader on the original shell, with a lid knob and an animated pixel face; its `.skin` package
+paints the same design per triangle (see `jumper-official-packages.md`). The chosen skin is kept in the browser and follows Jumper into
 the downhill runs; the board keeps its own colours.
 
 The record button (bottom left, a circle) films the 3D view for X or YouTube:

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { mujocoModule, type AssetManifest } from '../assets';
 import { dressQinghua } from '../qinghua';
@@ -32,7 +33,7 @@ function bambooHandle() {
     profile.push([r + bump, z]);
   }
   profile.push([r * .97, top - .0015], [r * .82, top - .0002], [r * .3, top], [0, top]);
-  const geometry = lathe(profile, 32);
+  const geometry = lathe(profile, 64);
   const color = new THREE.Color(), colors: number[] = [], position = geometry.attributes.position;
   for (let i = 0; i < position.count; i++) {
     const z = position.getZ(i), angle = Math.atan2(position.getY(i), position.getX(i));
@@ -138,7 +139,7 @@ export class InkStudio {
     const sun = new THREE.DirectionalLight('#fff3df', 3.1); sun.position.set(-.35, .45, 1.1);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.left = sun.shadow.camera.bottom = -.45;
     sun.shadow.camera.right = sun.shadow.camera.top = .45; sun.shadow.camera.near = .1; sun.shadow.camera.far = 3;
-    sun.shadow.bias = -.0002; sun.shadow.normalBias = .0008; sun.shadow.radius = 4; this.scene.add(sun);
+    sun.shadow.bias = -.0002; sun.shadow.normalBias = .0015; sun.shadow.radius = 4; this.scene.add(sun);
     const rim = new THREE.DirectionalLight('#dfe8ff', .9); rim.position.set(.8, -.6, .5); this.scene.add(rim);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: '#ebe9e2', roughness: 1 }));
     floor.position.z = -.001; floor.receiveShadow = true; this.scene.add(floor);
@@ -209,7 +210,7 @@ export class InkStudio {
     const body = this.physics.toolBody, brush = new THREE.Group();
     brush.add(new THREE.Mesh(bambooHandle(), physical('#ffffff', { vertexColors: true, roughness: .42, clearcoat: .6, clearcoatRoughness: .35 })));
     const ferruleTop = brushGeometry.ferrule + .007, ferruleBottom = brushGeometry.root + .0005, r = brushGeometry.shaftRadius;
-    const ferrule = lathe([[0, ferruleTop], [r * 1.01, ferruleTop], [r * 1.02, ferruleTop - .002], [r * .9, ferruleTop - .007], [tuftRoot * 1.3, ferruleBottom + .0015], [tuftRoot * 1.08, ferruleBottom], [0, ferruleBottom]], 32);
+    const ferrule = lathe([[0, ferruleTop], [r * 1.01, ferruleTop], [r * 1.02, ferruleTop - .002], [r * .9, ferruleTop - .007], [tuftRoot * 1.3, ferruleBottom + .0015], [tuftRoot * 1.08, ferruleBottom], [0, ferruleBottom]], 64);
     brush.add(new THREE.Mesh(ferrule, physical('#1c1310', { roughness: .25, clearcoat: 1, clearcoatRoughness: .1 })));
     const band = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, .00055, 8, 40), physical('#c2a15f', { metalness: 1, roughness: .3 }));
     band.position.z = ferruleTop - .0016; brush.add(band);
@@ -269,31 +270,42 @@ export class InkStudio {
     stick.position.set(.012, .002, .0172); stick.rotation.z = .2; stone.add(stick);
     const gilt = new THREE.Mesh(new THREE.PlaneGeometry(.008, .032), new THREE.MeshStandardMaterial({ map: label('徽墨', '#d2ac5c', 64, 256, 'vertical'), transparent: true, metalness: .8, roughness: .3 }));
     gilt.position.z = .0036; stick.add(gilt);
-    // 笔山: a five-peak celadon brush rest.
+    // 笔山: a five-peak celadon brush rest, one smooth mountain silhouette extruded and rounded.
     const rest = new THREE.Group(), celadon = physical('#97b394', { roughness: .14, clearcoat: 1, clearcoatRoughness: .05 });
-    const base = new THREE.Mesh(new THREE.CapsuleGeometry(.0034, .036, 6, 16), celadon); base.rotation.z = Math.PI / 2; base.scale.set(1, 1, .6); base.position.z = .002; rest.add(base);
-    for (const [x, h] of [[-.018, .006], [-.009, .009], [0, .013], [.009, .009], [.018, .006]] as const) {
-      const peak = new THREE.Mesh(new THREE.ConeGeometry(.0052, h, 18), celadon); peak.rotation.x = Math.PI / 2; peak.position.set(x, 0, h / 2 + .001); rest.add(peak);
+    const peaks = [[-.018, .0062], [-.009, .0092], [0, .0128], [.009, .0092], [.018, .0062]], ridge = new THREE.Shape();
+    ridge.moveTo(-.024, 0);
+    for (let i = 0; i <= 96; i++) {
+      const x = -.024 + .048 * i / 96, h = Math.max(.0022, ...peaks.map(([px, ph]) => ph * Math.max(0, 1 - ((x - px) / .0068) ** 2) ** 1.4));
+      ridge.lineTo(x, h);
     }
+    ridge.lineTo(.024, 0); ridge.closePath();
+    const mountain = new THREE.ExtrudeGeometry(ridge, { depth: .0066, bevelEnabled: true, bevelSize: .0011, bevelThickness: .0013, bevelSegments: 6, curveSegments: 24 });
+    mountain.rotateX(Math.PI / 2); mountain.translate(0, .0033, .0011);
+    // Extrusions come unwelded, so they shade in flat strips: weld, then smooth.
+    mountain.deleteAttribute('normal'); mountain.deleteAttribute('uv');
+    const smooth = mergeVertices(mountain, 1e-7); smooth.computeVertexNormals();
+    rest.add(new THREE.Mesh(smooth, celadon));
     rest.position.set(-.045, far, 0); desk.add(rest);
     // 笔筒: blue-and-white porcelain brush pot holding two spare brushes.
     const pot = new THREE.Group(); pot.position.set(.105, far - .004, 0); desk.add(pot);
-    const porcelain = new THREE.Mesh(new THREE.CylinderGeometry(.02, .019, .055, 48, 1, true), physical('#ffffff', { map: blueAndWhite(), roughness: .12, clearcoat: 1, clearcoatRoughness: .04, side: THREE.DoubleSide }));
+    const porcelain = new THREE.Mesh(new THREE.CylinderGeometry(.02, .019, .055, 128, 1, true), physical('#ffffff', { map: blueAndWhite(), roughness: .12, clearcoat: 1, clearcoatRoughness: .04, side: THREE.DoubleSide }));
     porcelain.rotation.x = Math.PI / 2; porcelain.position.z = .0275; pot.add(porcelain);
     const bottom = new THREE.Mesh(new THREE.CircleGeometry(.019, 40), physical('#f2f0ea', { roughness: .2 })); bottom.position.z = .004; pot.add(bottom);
+    // A dry goat-hair tuft: a smooth teardrop that ends in a point.
+    const spareTuft = lathe([[.0045, 0], [.0051, -.004], [.0048, -.01], [.0034, -.017], [.0016, -.023], [0, -.0265]], 48);
     const handle = bambooHandle(), lacquer = physical('#ffffff', { vertexColors: true, roughness: .42, clearcoat: .6 });
     for (const [x, y, tilt, turn] of [[.004, .003, .2, .4], [-.005, -.002, .26, 2.6]] as const) {
       const spare = new THREE.Group(); spare.add(new THREE.Mesh(handle, lacquer));
-      const tuft = new THREE.Mesh(new THREE.ConeGeometry(.0045, .026, 18), physical('#ede4d2', { roughness: .8 })); tuft.rotation.x = -Math.PI / 2; tuft.position.z = brushGeometry.root - .011; spare.add(tuft);
+      const tuft = new THREE.Mesh(spareTuft, physical('#ede4d2', { roughness: .8, sheen: .5, sheenColor: '#ffffff' })); tuft.position.z = brushGeometry.root; spare.add(tuft);
       spare.rotation.set(Math.PI, 0, 0); spare.scale.setScalar(.6); spare.position.set(x, y, .006 + .101 * .6); const lean = new THREE.Group(); lean.rotation.set(tilt * Math.cos(turn), tilt * Math.sin(turn), 0); lean.add(spare); pot.add(lean);
     }
     // 印章 and 印泥: a Shoushan-stone seal beside its cinnabar paste.
     const seal = new THREE.Group(); seal.position.set(-.1, far - .006, 0); desk.add(seal);
-    const box = new THREE.Mesh(new THREE.CylinderGeometry(.014, .013, .008, 40), physical('#f3f1ea', { map: blueAndWhite(), roughness: .12, clearcoat: 1 })); box.rotation.x = Math.PI / 2; box.position.z = .004; seal.add(box);
-    const paste = new THREE.Mesh(new THREE.CircleGeometry(.012, 40), physical('#a8201a', { roughness: .75 })); paste.position.z = .00801; seal.add(paste);
+    const box = new THREE.Mesh(new THREE.CylinderGeometry(.014, .013, .008, 96), physical('#f3f1ea', { map: blueAndWhite(), roughness: .12, clearcoat: 1 })); box.rotation.x = Math.PI / 2; box.position.z = .004; seal.add(box);
+    const paste = new THREE.Mesh(new THREE.CircleGeometry(.012, 96), physical('#8c1812', { roughness: .92 })); paste.position.z = .00801; seal.add(paste);
     const stoneSeal = new THREE.Mesh(new RoundedBoxGeometry(.011, .011, .03, 3, .0015), physical('#c8955a', { roughness: .25, clearcoat: .8, transmission: .15, thickness: .01 }));
     stoneSeal.position.set(.024, .004, .015); seal.add(stoneSeal);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(.0048, 18, 12), stoneSeal.material); knob.scale.set(1, 1, .8); knob.position.set(.024, .004, .031); seal.add(knob);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(.0048, 40, 28), stoneSeal.material); knob.scale.set(1, 1, .8); knob.position.set(.024, .004, .031); seal.add(knob);
     desk.traverse(o => { if (o instanceof THREE.Mesh) { o.castShadow = o !== sheet; o.receiveShadow = true; } });
   }
 
