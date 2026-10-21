@@ -68,7 +68,6 @@
 .ink-dot.is-error { background:var(--accent); animation:none; }
 .ink-meter { width:calc(96*var(--u)); height:calc(2*var(--u)); border-radius:calc(2*var(--u)); background:#0000000f; overflow:hidden; }
 .ink-meter span { display:block; height:100%; background:var(--ink); transform-origin:left; transition:transform .3s linear; }
-.ink-percent { font-variant-numeric:tabular-nums; min-width:calc(30*var(--u)); text-align:right; }
 
 /* Result sheet */
 .ink-result { position:absolute; z-index:2; right:calc(28*var(--u)); bottom:calc(24*var(--u)); width:calc(184*var(--u)); margin:0; padding:calc(8*var(--u)) calc(8*var(--u)) calc(4*var(--u)); background:var(--card); border-radius:calc(10*var(--u));

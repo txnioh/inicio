@@ -10,8 +10,8 @@ function Icon({ name }: { name: IconName }) {
   </svg>;
 }
 
-const examples = [['yong', 'Yǒng · eternidad, los ocho trazos', '永'], ['shan', 'Shān · montaña', '山'], ['bamboo', 'Mòzhú · bambú en tinta', '竹']] as const;
-const views = [['studio', 'Taller'], ['paper', 'Papel'], ['brush', 'Pincel']] as const;
+const examples = [['yong', 'Yǒng · eternity, the eight principles', '永'], ['shan', 'Shān · mountain', '山'], ['bamboo', 'Mòzhú · ink bamboo', '竹']] as const;
+const views = [['studio', 'Studio'], ['paper', 'Paper'], ['brush', 'Brush']] as const;
 
 export default function CrabInk() {
   const host = useRef<HTMLDivElement>(null);
@@ -48,15 +48,15 @@ export default function CrabInk() {
   useEffect(()=>{renderDrawing();},[]);
   useEffect(()=>{
     const oldTitle=document.title,oldLang=document.documentElement.lang;
-    document.title='Jumper · Caligrafía china';document.documentElement.lang='es';
+    document.title='Jumper · Chinese calligraphy';document.documentElement.lang='en';
     let active=true;setStats(initialStats);setError('');setStarted(false);setHasMarks(false);
     let studio:InkStudio|undefined;
     try{
       studio=new InkStudio(host.current!,output.current!,{...settings},value=>{if(active){setStats(value);if(value.progress>0)setHasMarks(true);}},message=>{if(active)setError(message);});
       engine.current=studio;
-      if(new URLSearchParams(location.search).has('retrato'))studio.view('portrait');
-      void studio.load().catch(reason=>{if(active){setError(reason instanceof Error?reason.message:'No se pudo iniciar el taller.');studio?.dispose();engine.current=null;}});
-    }catch(reason){setError(reason instanceof Error?reason.message:'No se pudo crear la vista 3D.');}
+      if(new URLSearchParams(location.search).has('portrait'))studio.view('portrait');
+      void studio.load().catch(reason=>{if(active){setError(reason instanceof Error?reason.message:'The studio could not start.');studio?.dispose();engine.current=null;}});
+    }catch(reason){setError(reason instanceof Error?reason.message:'The 3D view could not be created.');}
     return()=>{active=false;studio?.dispose();engine.current=null;document.title=oldTitle;document.documentElement.lang=oldLang;};
   },[retry]);
   useEffect(()=>{if(engine.current)engine.current.settings={...settings};},[settings]);
@@ -93,37 +93,36 @@ export default function CrabInk() {
   }
   function release(event:PointerEvent<HTMLCanvasElement>){if(activePointer.current!==event.pointerId)return;activePointer.current=null;if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);}
   function copy(){if(!count||!stats.ready||activePointer.current!==null)return;engine.current?.copy(strokes.current);setStarted(true);setHasMarks(false);setSettingsOpen(false);}
-  const status=stats.warning||(error?'Simulación detenida':!stats.ready?'Preparando el taller':stats.done?'Copia terminada':stats.running?(stats.contacts?'Trazando':'Levantando el pincel'):started?'En pausa':'Esperando tu dibujo');
-  const progress=Math.round(stats.progress*100);
+  const status=stats.warning||(error?'Simulation stopped':!stats.ready?'Preparing the studio':stats.done?'Copy finished':stats.running?(stats.contacts?'Painting':'Lifting the brush'):started?'Paused':'Waiting for your drawing');
 
   return <main className={`ink-studio${settingsOpen?' ink-settings-open':''}`} tabIndex={-1}>
     <div className="ink-stage">
       <div ref={host} className="ink-scene"/>
-      {!stats.ready||error?<div className="ink-loading" role={error?'alert':'status'}><span className="ink-loading-glyph">墨</span><p>{error||'Moliendo la tinta y extendiendo el papel xuan…'}</p>{error?<button onClick={()=>setRetry(n=>n+1)}>Reiniciar</button>:null}</div>:null}
+      {!stats.ready||error?<div className="ink-loading" role={error?'alert':'status'}><span className="ink-loading-glyph">墨</span><p>{error||'Grinding the ink and laying out the xuan paper…'}</p>{error?<button onClick={()=>setRetry(n=>n+1)}>Restart</button>:null}</div>:null}
     </div>
 
     <header className="ink-bar">
       <a href="/jumper" className="ink-wordmark"><span className="ink-mark" aria-hidden="true">墨</span>Jumper<span lang="zh-Hans">书法</span></a>
-      <nav className="ink-views" aria-label="Vista de la cámara">{views.map(([id,label])=><button key={id} aria-pressed={view===id} onClick={()=>{setView(id);engine.current?.view(id);}} disabled={!stats.ready}>{label}</button>)}</nav>
+      <nav className="ink-views" aria-label="Camera view">{views.map(([id,label])=><button key={id} aria-pressed={view===id} onClick={()=>{setView(id);engine.current?.view(id);}} disabled={!stats.ready}>{label}</button>)}</nav>
       <div className="ink-bar-end">
-        <button className="ink-icon-button" aria-expanded={settingsOpen} aria-controls="ink-settings-panel" onClick={()=>setSettingsOpen(open=>!open)} aria-label="Ajustes del pincel" title="Ajustes"><Icon name={settingsOpen?'close':'sliders'}/></button>
-        <a href="/" className="ink-index">Índice</a>
+        <button className="ink-icon-button" aria-expanded={settingsOpen} aria-controls="ink-settings-panel" onClick={()=>setSettingsOpen(open=>!open)} aria-label="Brush settings" title="Settings"><Icon name={settingsOpen?'close':'sliders'}/></button>
+        <a href="/" className="ink-index">Index</a>
       </div>
     </header>
 
-    <section className="ink-card" aria-label="Tu dibujo">
+    <section className="ink-card" aria-label="Your drawing">
       <div className={`ink-paper${stats.running?' ink-locked':''}`}>
-        <canvas ref={input} width="1000" height="1000" onPointerDown={pointer} onPointerMove={pointer} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} aria-label="Lienzo de dibujo. Dibuja con el ratón, el dedo o un lápiz; también puedes elegir uno de los ejemplos."/>
-        {!count?<div className="ink-empty">Escribe un carácter</div>:null}
+        <canvas ref={input} width="1000" height="1000" onPointerDown={pointer} onPointerMove={pointer} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} aria-label="Drawing canvas. Draw with a mouse, a finger or a pen, or pick one of the examples."/>
+        {!count?<div className="ink-empty">Write a character</div>:null}
       </div>
       <div className="ink-card-row">
-        <div className="ink-examples" aria-label="Ejemplos">{examples.map(([id,label,glyph])=><button key={id} onClick={()=>selectExample(id)} disabled={stats.running} aria-label={label} title={label} lang="zh-Hans">{glyph}</button>)}</div>
+        <div className="ink-examples" aria-label="Examples">{examples.map(([id,label,glyph])=><button key={id} onClick={()=>selectExample(id)} disabled={stats.running} aria-label={label} title={label} lang="zh-Hans">{glyph}</button>)}</div>
         <div className="ink-tools">
-          <button className="ink-icon-button" onClick={undo} disabled={!count||stats.running} aria-label="Deshacer último trazo" title="Deshacer"><Icon name="undo"/></button>
-          <button className="ink-icon-button" onClick={clear} disabled={stats.running} aria-label="Limpiar dibujo y copia" title="Limpiar"><Icon name="clear"/></button>
+          <button className="ink-icon-button" onClick={undo} disabled={!count||stats.running} aria-label="Undo last stroke" title="Undo"><Icon name="undo"/></button>
+          <button className="ink-icon-button" onClick={clear} disabled={stats.running} aria-label="Clear drawing and copy" title="Clear"><Icon name="clear"/></button>
         </div>
       </div>
-      <button className="ink-copy" onClick={copy} disabled={!stats.ready||!count||stats.running||!!error}>{stats.done?'Repetir':'Copiar'}<Icon name="arrow"/></button>
+      <button className="ink-copy" onClick={copy} disabled={!stats.ready||!count||stats.running||!!error}>{stats.done?'Again':'Copy'}<Icon name="arrow"/></button>
     </section>
 
     <div className="ink-status" role="status">
@@ -131,30 +130,29 @@ export default function CrabInk() {
       <span className="ink-status-text" key={status}>{status}</span>
       {started?<>
         <span className="ink-meter" aria-hidden="true"><span style={{transform:`scaleX(${stats.progress})`}}/></span>
-        <span className="ink-percent">{progress}%</span>
-        {!stats.done?<button className="ink-icon-button" onClick={()=>engine.current?.toggle()} disabled={!!error} aria-label={stats.running?'Pausar':'Continuar'} title={stats.running?'Pausar':'Continuar'}><Icon name={stats.running?'pause':'play'}/></button>:null}
+        {!stats.done?<button className="ink-icon-button" onClick={()=>engine.current?.toggle()} disabled={!!error} aria-label={stats.running?'Pause':'Resume'} title={stats.running?'Pause':'Resume'}><Icon name={stats.running?'pause':'play'}/></button>:null}
       </>:null}
     </div>
 
     <figure className={`ink-result${stats.done?' is-sealed':''}`}>
-      <canvas ref={output} width="600" height="600" aria-label="Copia producida por el contacto de las cerdas"/>
-      <figcaption><span>Copia</span><button className="ink-icon-button" onClick={()=>engine.current?.export()} disabled={!hasMarks} aria-label="Descargar copia en PNG" title="Descargar PNG"><Icon name="download"/></button></figcaption>
+      <canvas ref={output} width="600" height="600" aria-label="Copy made by the bristles touching the paper"/>
+      <figcaption><span>Copy</span><button className="ink-icon-button" onClick={()=>engine.current?.export()} disabled={!hasMarks} aria-label="Download the copy as PNG" title="Download PNG"><Icon name="download"/></button></figcaption>
     </figure>
 
     {settingsOpen?<div className="ink-scrim" onClick={()=>setSettingsOpen(false)} aria-hidden="true"/>:null}
-    <aside id="ink-settings-panel" className="ink-settings" hidden={!settingsOpen} aria-label="Ajustes del pincel">
-      <label><span>Presión<output>{Math.round(settings.pressure*100)}%</output></span><input type="range" min=".15" max="1" step=".01" value={settings.pressure} disabled={stats.running} onChange={e=>change('pressure',+e.target.value)}/></label>
-      <label><span>Cerdas<output>{settings.stiffness<.8?'Suaves':settings.stiffness>1.3?'Firmes':'Medias'}</output></span><input aria-label="Rigidez de las cerdas" type="range" min=".4" max="2" step=".05" value={settings.stiffness} onChange={e=>change('stiffness',+e.target.value)}/></label>
-      <label><span>Tinta<output>{Math.round(settings.ink*100)}%</output></span><input type="range" min=".12" max="1" step=".01" value={settings.ink} onChange={e=>change('ink',+e.target.value)}/></label>
-      <label><span>Ritmo<output>{settings.speed.toFixed(1)}×</output></span><input type="range" min=".4" max="1.8" step=".1" value={settings.speed} disabled={stats.running} onChange={e=>change('speed',+e.target.value)}/></label>
-      <button className="ink-refill" onClick={()=>engine.current?.refill()} disabled={!stats.ready}><Icon name="drop"/>Recargar tinta<output>{Math.round(stats.ink*100)}%</output></button>
-      <dl className="ink-telemetry" aria-label="Mediciones de la simulación">
-        <div><dt>Contacto</dt><dd>{stats.force.toFixed(2)}<small> N</small></dd></div>
-        <div><dt>Cerdas</dt><dd>{stats.contacts}<small> / 61</small></dd></div>
-        <div><dt>Velocidad</dt><dd>{stats.speed.toFixed(1)}<small> mm/s</small></dd></div>
+    <aside id="ink-settings-panel" className="ink-settings" hidden={!settingsOpen} aria-label="Brush settings">
+      <label><span>Pressure<output>{Math.round(settings.pressure*100)}%</output></span><input type="range" min=".15" max="1" step=".01" value={settings.pressure} disabled={stats.running} onChange={e=>change('pressure',+e.target.value)}/></label>
+      <label><span>Bristles<output>{settings.stiffness<.8?'Soft':settings.stiffness>1.3?'Firm':'Medium'}</output></span><input aria-label="Bristle stiffness" type="range" min=".4" max="2" step=".05" value={settings.stiffness} onChange={e=>change('stiffness',+e.target.value)}/></label>
+      <label><span>Ink<output>{Math.round(settings.ink*100)}%</output></span><input type="range" min=".12" max="1" step=".01" value={settings.ink} onChange={e=>change('ink',+e.target.value)}/></label>
+      <label><span>Pace<output>{settings.speed.toFixed(1)}×</output></span><input type="range" min=".4" max="1.8" step=".1" value={settings.speed} disabled={stats.running} onChange={e=>change('speed',+e.target.value)}/></label>
+      <button className="ink-refill" onClick={()=>engine.current?.refill()} disabled={!stats.ready}><Icon name="drop"/>Reload ink<output>{Math.round(stats.ink*100)}%</output></button>
+      <dl className="ink-telemetry" aria-label="Simulation readings">
+        <div><dt>Contact</dt><dd>{stats.force.toFixed(2)}<small> N</small></dd></div>
+        <div><dt>Bristles</dt><dd>{stats.contacts}<small> / 61</small></dd></div>
+        <div><dt>Speed</dt><dd>{stats.speed.toFixed(1)}<small> mm/s</small></dd></div>
         <div><dt>Error</dt><dd>{stats.error.toFixed(1)}<small> mm</small></dd></div>
       </dl>
-      <p>MuJoCo: gravedad, contactos y par limitado. Pincel de pelo de cabra sujeto en la pinza cerrada y a plomo, de punta centrada (中锋); 61 cerdas elásticas con fricción sobre papel xuan. Tinta y absorción aproximadas.</p>
+      <p>MuJoCo: gravity, contacts and limited torque. A goat-hair brush held plumb in the closed claw, centred tip (中锋); 61 elastic bristles with friction on xuan paper. Ink and absorption are approximate.</p>
     </aside>
   </main>;
 }

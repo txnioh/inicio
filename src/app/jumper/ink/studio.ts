@@ -125,7 +125,7 @@ export class InkStudio {
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
-    this.renderer.domElement.setAttribute('aria-label', 'Jumper pintando en una simulación 3D. Arrastra para girar la cámara.');
+    this.renderer.domElement.setAttribute('aria-label', 'Jumper painting in a 3D simulation. Drag to orbit the camera.');
     host.append(this.renderer.domElement);
     this.scene.fog = new THREE.Fog(background, 1.4, 3.2);
     this.camera.up.set(0, 0, 1);
@@ -162,7 +162,7 @@ export class InkStudio {
 
   async load() {
     const signal = this.abort.signal;
-    const read = async (path: string) => { const response = await fetch(`/jumper/${path}`, { signal }); if (!response.ok) throw new Error(`No se pudo cargar ${path}`); return response; };
+    const read = async (path: string) => { const response = await fetch(`/jumper/${path}`, { signal }); if (!response.ok) throw new Error(`Could not load ${path}`); return response; };
     const [mj, manifest, contract, physicalConfig] = await Promise.all([mujocoModule(), read('manifest.json').then(r => r.json()) as Promise<AssetManifest>, read('app/locomotion.json').then(r => r.json()), read('physics.json').then(r => r.json())]);
     if (this.disposed) return;
     const [xml, binary] = await Promise.all([read(manifest.runtime.model).then(r => r.text()), read(manifest.runtime.geometry).then(async r => {
@@ -367,12 +367,12 @@ export class InkStudio {
       this.orbit.target.set(tip.x, tip.y, tip.z + .05);
       this.camera.position.copy(this.orbit.target).addScaledVector(new THREE.Vector3(.75, -1, .32).normalize(), .36 * far);
     }
-    // A portrait of the costume, from the front and above (?retrato in the address).
+    // A portrait of the costume, from the front and above (?portrait in the address).
     else if (view === 'portrait') { this.orbit.target.set(.01, .02, .08); this.camera.position.copy(this.orbit.target).addScaledVector(new THREE.Vector3(1, -.35, .9).normalize(), .62 * far); }
     else { this.orbit.target.set(p.x * .55, p.y * .5, .055); this.camera.position.copy(this.orbit.target).addScaledVector(new THREE.Vector3(1, .32, .72).normalize(), .95 * far); }
     this.orbit.update();
   }
-  export() { const a = document.createElement('a'); a.download = 'jumper-caligrafia.png'; a.href = this.inkCanvas.toDataURL('image/png'); a.click(); }
+  export() { const a = document.createElement('a'); a.download = 'jumper-calligraphy.png'; a.href = this.inkCanvas.toDataURL('image/png'); a.click(); }
 
   private tick = (now: number) => {
     if (this.disposed) return;
@@ -381,7 +381,7 @@ export class InkStudio {
     this.gesture(now / 1000);
     if (!document.hidden) {
       this.accumulator += elapsed; const start = performance.now();
-      try { while (this.accumulator >= .002 && performance.now() - start < 14) { this.physics.settings = this.settings; this.physics.step(.002, (brush, dt) => deposit(this.inkContext, brush, this.paper, this.settings, dt)); this.accumulator -= .002; } } catch (error) { this.physics.running = false; this.physics.warning = error instanceof Error ? error.message : 'Error de simulación'; this.onError(this.physics.warning); cancelAnimationFrame(this.frame); }
+      try { while (this.accumulator >= .002 && performance.now() - start < 14) { this.physics.settings = this.settings; this.physics.step(.002, (brush, dt) => deposit(this.inkContext, brush, this.paper, this.settings, dt)); this.accumulator -= .002; } } catch (error) { this.physics.running = false; this.physics.warning = error instanceof Error ? error.message : 'Simulation error'; this.onError(this.physics.warning); cancelAnimationFrame(this.frame); }
       this.accumulator = Math.min(this.accumulator, .05);
     } else this.accumulator = 0;
     this.mood?.update(new THREE.Vector3(...this.physics.tip()), this.physics.running && this.brush.contacts > 0);

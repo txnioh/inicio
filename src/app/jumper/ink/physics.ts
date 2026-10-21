@@ -143,7 +143,7 @@ export class InkPhysics {
         node.phase==='lift'?this.brush.contacts===0&&tip[2]>this.paper.z+.008:
         node.phase==='travel'?distance<.0015:!node.last||distance<.0012;
       if((t>=1&&!ready)||(node.phase==='draw'&&!inContact))this.wait+=dt;else this.wait=0;
-      if(this.wait>3){this.running=false;this.warning='El pincel no puede apoyar o alcanzar este trazo. Reinicia el taller.';}
+      if(this.wait>3){this.running=false;this.warning='The brush cannot land on or reach this stroke. Restart the studio.';}
       if(t>=1&&ready){
         if(node.phase==='land')this.checks[node.stroke].landed=true;
         if(node.phase==='lift'&&node.last)this.checks[node.stroke].lifted=true;
@@ -171,7 +171,7 @@ export class InkPhysics {
       const torque=clamp((j.arm?20:19)*(this.targets[i]-data.qpos[j.q])-.6*v+data.qfrc_bias[j.v],-limit,limit);data.ctrl[j.motor]=torque;this.peakTorque=Math.max(this.peakTorque,Math.abs(torque));
     }
     mj.mj_step(model,data);mj.mj_forward(model,data);
-    if(!Number.isFinite(data.qpos[2])||data.qpos[2]<.045)throw new Error('Jumper ha perdido el apoyo. Reinicia el taller.');
+    if(!Number.isFinite(data.qpos[2])||data.qpos[2]<.045)throw new Error('Jumper lost its footing. Restart the studio.');
     const p=this.tip();this.error=Math.hypot(p[0]-this.goal[0],p[1]-this.goal[1],p[2]-this.goal[2])*1000;
     if(node?.phase==='draw'){
       const check=this.checks[node.stroke];check.samples++;if(this.brush.contacts)check.touching++;
