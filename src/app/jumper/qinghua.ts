@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PixelFace } from './pixelFace';
 
 // 青花 (Qīnghuā): Jumper as Ming blue-and-white porcelain, made the way
 // jumper-design's `.skin` route allows. The upper shell is painted per
@@ -127,21 +128,13 @@ export function dressQinghua(name: string, mesh: THREE.Mesh<THREE.BufferGeometry
   knob.castShadow = knob.receiveShadow = true; knob.userData.dress = true; mesh.add(knob);
 }
 
-/** Round, pale-cobalt eyes on the display (its plane: +X normal, +Y up, +Z across, as in marea.ts). Each part is
- * tagged `userData.eye` (iris, glint, happy) so a page can animate them; the happy arcs (^ ^) start hidden. */
+/** The face: pixel-art eyes on the display's LED matrix (pixelFace.ts), in the costume's pale cobalt. The display
+ * plane is +X normal, +Y up, +Z across, as in marea.ts; `userData.face` lets a page drive the expressions. */
 function eyes(mesh: THREE.Mesh) {
   const display = new THREE.Group();
   display.position.set(-0.001748549, 0.000016063, -0.000652644);
   display.quaternion.set(0.674767937, -0.211454873, 0.211535150, 0.674705823).normalize();
-  display.userData.dress = true; display.userData.eyes = true; mesh.add(display);
-  const basic = (color: string, opacity = 1) => new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity });
-  const eye = basic(palette[2]), glint = basic('#ffffff'), happy = basic(palette[2], 0);
-  for (const side of [-1, 1]) {
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(.0078, 32).rotateY(Math.PI / 2), eye); iris.position.set(.0023, 0, side * .022);
-    const spark = new THREE.Mesh(new THREE.CircleGeometry(.0022, 16).rotateY(Math.PI / 2), glint); spark.position.set(.0026, .0028, side * .022 - .0024);
-    const arc = new THREE.Mesh(new THREE.RingGeometry(.0052, .0076, 32, 1, Math.PI * .14, Math.PI * .72).rotateY(Math.PI / 2), happy); arc.position.set(.0024, -.002, side * .022); arc.visible = false;
-    iris.userData.eye = 'iris'; spark.userData.eye = 'glint'; arc.userData.eye = 'happy';
-    for (const part of [iris, spark, arc]) part.userData.rest = part.position.clone();
-    display.add(iris, spark, arc);
-  }
+  const face = new PixelFace({ eye: '#a9bff0', glint: '#ffffff', off: 'rgba(120,150,220,.07)' });
+  face.mesh.position.x = .0024;
+  display.userData.dress = true; display.userData.face = face; display.add(face.mesh); mesh.add(display);
 }

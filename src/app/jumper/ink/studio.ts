@@ -336,7 +336,7 @@ export class InkStudio {
     this.clear(); this.physics.settings = this.settings; this.physics.copy(strokes); this.finishedAt = 0;
     // Jumper first blinks and looks at the sheet; the arm starts 0.7 s later.
     const now = performance.now() / 1000;
-    if (this.physics.running) { this.physics.running = false; this.pendingStart = now + .7; this.mood?.start(now); }
+    if (this.physics.running) { this.physics.running = false; this.pendingStart = now + .7; this.mood?.start(); }
     this.report();
   }
   toggle() { if (this.pendingStart) this.pendingStart = 0; else this.physics?.toggle(); this.report(); }
@@ -371,10 +371,10 @@ export class InkStudio {
       try { while (this.accumulator >= .002 && performance.now() - start < 14) { this.physics.settings = this.settings; this.physics.step(.002, (brush, dt) => deposit(this.inkContext, brush, this.paper, this.settings, dt)); this.accumulator -= .002; } } catch (error) { this.physics.running = false; this.physics.warning = error instanceof Error ? error.message : 'Error de simulación'; this.onError(this.physics.warning); cancelAnimationFrame(this.frame); }
       this.accumulator = Math.min(this.accumulator, .05);
     } else this.accumulator = 0;
-    this.mood?.update(now / 1000, elapsed, new THREE.Vector3(...this.physics.tip()), this.physics.running && this.brush.contacts > 0);
+    this.mood?.update(new THREE.Vector3(...this.physics.tip()), this.physics.running && this.brush.contacts > 0);
     this.draw();
     if (this.physics.done && !this.sealed) {
-      this.sealed = true; this.stamp(); this.mood?.finish(now / 1000);
+      this.sealed = true; this.stamp(); this.mood?.finish();
       this.finishedAt = now / 1000; this.finishGoal = [this.physics.goal[0], this.physics.goal[1]];
     }
     if (now - this.reportAt > 100) { this.reportAt = now; this.drawOutput(); this.report(); }

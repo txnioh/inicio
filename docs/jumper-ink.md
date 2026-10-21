@@ -28,4 +28,11 @@ Jumper paints in its Qinghua costume (青花 blue-and-white porcelain, `src/app/
 
 ## Start and finish
 
-Subtle, and nothing is faked on the robot. When a copy starts, Jumper blinks twice and looks at the sheet; the arm moves 0.7 s later (Pause during that moment holds it). While it works its eyes follow the brush tip (the tip in the display's frame) and narrow slightly in focus; at rest it blinks every 2.6–6 s. When it finishes, the seal is pressed, its eyes close into happy arcs for about 3 s, and it raises the brush 2 cm, holds it and sets it back, through the same IK and torque-limited motors (worst tracking error 1.1 mm in MuJoCo, no paper contact). The sealed copy lifts and settles. Only the display's eye discs animate (`mood.ts`); in the playground the Qinghua eyes stay still.
+Subtle, and nothing is faked on the robot. Jumper's face is pixel art on its display (`pixelFace.ts`): a 40 × 14 LED matrix with visible gaps, sharp up close and mipmapped from afar so it never shimmers. It steps at 24 frames a second, so every move lands on whole pixels, and expressions change frame by frame, never by fading:
+
+- **Blink**: the 8 × 10 eye closes row by row to a one-pixel line and reopens (7 frames, 0.29 s). At rest it blinks every 2.6–6 s and glances around.
+- **Start**: a double blink, and it looks at the sheet; the arm moves 0.7 s later (Pause during that moment holds it).
+- **Painting**: the eyes follow the brush tip (the tip in the display's frame), a pixel per frame, and a flat upper lid drops with a one-pixel slant towards the nose while the bristles touch the paper.
+- **Finish**: the seal is pressed; the eyes close, reopen as ^ arcs that rise row by row, overshoot a pixel and bob, with a pulsing four-point sparkle, then close and reopen round after about 3 s. Meanwhile it raises the brush 2 cm, holds it and sets it back through the same IK and torque-limited motors (worst tracking error 1.1 mm in MuJoCo, no paper contact). The sealed copy lifts and settles.
+
+`PixelFace.rows()` prints the matrix as text (`.` off, `#` eye, `o` glint, `*` sparkle) and `render(time)` steps it by hand, which is how every transition above was reviewed frame by frame. In the playground the Qinghua face animates by itself (blinks and glances). The official `qinghua-v1.skin` keeps static eye discs: a `.skin` cannot animate.
