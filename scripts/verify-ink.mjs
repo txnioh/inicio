@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { Brush, defaults, example, resample } from '../src/app/jumper/ink/brush.ts';
-const brush=new Brush(),basis=[1,0,0,0,1,0,0,0,1],paper={x:0,y:0,z:0,size:.2};
+const brush=new Brush(),basis=[1,0,0,0,1,0,0,0,1],paper={x:0,y:0,z:0,size:.2,angle:0};
 brush.step([0,0,.04],basis,paper,.002,defaults);
 assert.equal(brush.contacts,0,'a lifted brush must not touch the paper');
 for(let i=0;i<200;i++)brush.step([0,0,.021],basis,paper,.002,defaults);

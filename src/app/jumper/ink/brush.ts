@@ -7,6 +7,13 @@ export type BrushSettings = { pressure: number; stiffness: number; ink: number; 
 export const defaults: BrushSettings = { pressure: 1, stiffness: .4, ink: .85, speed: 1.8 };
 export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const hairCount = 61;
+export type Paper = { x: number; y: number; z: number; size: number; angle: number };
+/** World XY to sheet coordinates (metres from the centre, +v towards the top of the drawing). */
+export function onPaper(paper: Paper, x: number, y: number): [number, number] {
+  const c = Math.cos(paper.angle), s = Math.sin(paper.angle), dx = x - paper.x, dy = y - paper.y;
+  return [c * dx + s * dy, -s * dx + c * dy];
+}
+const within = (paper: Paper, x: number, y: number) => { const [u, v] = onPaper(paper, x, y); return Math.abs(u) <= paper.size / 2 && Math.abs(v) <= paper.size / 2; };
 export type Hair = { u: number; v: number; length: number; x: number; y: number; z: number; vx: number; vy: number; wet: number; contact: boolean; oldX: number; oldY: number; normal: number; idealZ: number };
 export class Brush {
   hairs: Hair[] = [];
@@ -24,7 +31,7 @@ export class Brush {
   }
   refill() { for (const h of this.hairs) h.wet = 1; }
   reset() { for (const h of this.hairs) { h.z = 1; h.vx = h.vy = 0; h.contact = false; h.normal = 0; h.idealZ = 1; h.wet = 1; } }
-  step(root: Vec, basis: number[], paper: { x: number; y: number; z: number; size: number }, dt: number, settings: BrushSettings) {
+  step(root: Vec, basis: number[], paper: Paper, dt: number, settings: BrushSettings) {
     this.force = [0, 0, 0]; this.center = [0, 0, paper.z]; this.moment = [0, 0, 0]; this.contacts = 0; this.speed = 0;
     for (const h of this.hairs) {
       // The tuft fans out under compression; a pointed tip becomes a broad belly.
@@ -33,7 +40,7 @@ export class Brush {
       const ix = root[0] - basis[2] * h.length + spread * (basis[0] * h.u + basis[1] * h.v);
       const iy = root[1] - basis[5] * h.length + spread * (basis[3] * h.u + basis[4] * h.v);
       const iz = root[2] - basis[8] * h.length + spread * (basis[6] * h.u + basis[7] * h.v);
-      const inside = Math.abs(ix - paper.x) <= paper.size / 2 && Math.abs(iy - paper.y) <= paper.size / 2;
+      const inside = within(paper, ix, iy);
       const penetration = inside ? Math.max(0, paper.z - iz) : 0;
       const verticalSpeed = h.idealZ === 1 ? 0 : (iz - h.idealZ) / dt;
       h.idealZ = iz;
@@ -55,7 +62,7 @@ export class Brush {
         h.x += h.vx * dt; h.y += h.vy * dt;
       }
       h.z = penetration > 0 ? paper.z : iz;
-      h.contact = normal > .00015 && Math.abs(h.x - paper.x) <= paper.size / 2 && Math.abs(h.y - paper.y) <= paper.size / 2;
+      h.contact = normal > .00015 && within(paper, h.x, h.y);
       if (!wasContact) { h.oldX = h.x; h.oldY = h.y; }
       if (h.contact) {
         const speed = Math.hypot(h.vx, h.vy);
@@ -98,16 +105,15 @@ export function resample(stroke: Stroke, spacing = .004): Stroke {
 }
 
 /** Draw only physical filament contacts, never the requested path. */
-export function deposit(ctx: CanvasRenderingContext2D, brush: Brush, paper: { x: number; y: number; size: number }, settings: BrushSettings, dt: number) {
+export function deposit(ctx: CanvasRenderingContext2D, brush: Brush, paper: Paper, settings: BrushSettings, dt: number) {
   const scale = ctx.canvas.width / paper.size;
   ctx.lineCap = 'round';
   for (let i = 0; i < brush.hairs.length; i++) {
     const h = brush.hairs[i];
     if (!h.contact) continue;
-    const x = (h.x - paper.x) * scale + ctx.canvas.width / 2;
-    const y = -(h.y - paper.y) * scale + ctx.canvas.height / 2;
-    const oldX = (h.oldX - paper.x) * scale + ctx.canvas.width / 2;
-    const oldY = -(h.oldY - paper.y) * scale + ctx.canvas.height / 2;
+    const [u, v] = onPaper(paper, h.x, h.y), [oldU, oldV] = onPaper(paper, h.oldX, h.oldY);
+    const x = u * scale + ctx.canvas.width / 2, y = -v * scale + ctx.canvas.height / 2;
+    const oldX = oldU * scale + ctx.canvas.width / 2, oldY = -oldV * scale + ctx.canvas.height / 2;
     const grain = .65 + .35 * Math.sin(Math.floor(x * 1.7) * 12.9898 + Math.floor(y * 1.7) * 78.233 + i);
     ctx.strokeStyle = `rgba(24,27,25,${clamp(settings.ink * h.wet * grain * dt * 190, .01, .6)})`;
     ctx.lineWidth = (.00016 + settings.ink * .00018) * scale;

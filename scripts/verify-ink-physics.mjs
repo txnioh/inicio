@@ -27,7 +27,7 @@ for(const name of cases){
  name==='zigzag'?[Array.from({length:8},(_,i)=>point(i%2?.85:.15,.15+i*.1,i%2?.2:.9))]:example(name.startsWith('bamboo')?'bamboo':name);
 
  physics.copy(strokes);
- let steps=0,marks=0,transferContacts=0,gripperContacts=0;
+ let steps=0,marks=0,transferContacts=0,gripperContacts=0,bodyContacts=0;
  while(physics.running&&steps++<45000){
   physics.step(.002,()=>marks++);
   if(physics.phase==='travel'&&physics.brush.contacts)transferContacts++;
@@ -37,12 +37,15 @@ for(const name of cases){
     const contact=contacts.get(i);if(!contact)continue;
     const a=mj.mj_id2name(physics.model,5,contact.geom1),b=mj.mj_id2name(physics.model,5,contact.geom2);
     if((a==='ink_paper'&&b?.startsWith('LF_'))||(b==='ink_paper'&&a?.startsWith('LF_')))gripperContacts++;
+    // The painting arm and brush must never brush against Jumper's own legs or body.
+    const arm=n=>n?.startsWith('LF_')||n?.startsWith('ink_h')||n?.startsWith('ink_f');
+    if(arm(a)!==arm(b)&&a!=='ink_paper'&&b!=='ink_paper'&&!a?.startsWith('playground')&&!b?.startsWith('playground'))bodyContacts++;
     contact.delete();
    }
    contacts.delete();
   }
  }
- const report={name,done:physics.done,time:steps*.002,marks,transferContacts,gripperContacts,...physics.snapshot()};reports.push(report);
+ const report={name,done:physics.done,time:steps*.002,marks,transferContacts,gripperContacts,bodyContacts,...physics.snapshot()};reports.push(report);
  console.log(JSON.stringify({name,done:report.done,time:report.time,warning:report.warning,checks:report.checks,final:report.tip,goal:report.goal}));
  physics.dispose();
 }
@@ -50,6 +53,7 @@ fs.mkdirSync('output',{recursive:true});fs.writeFileSync('output/jumper-ink-phys
 for(const report of reports){
  assert.equal(report.transferContacts,0,`${report.name}: brush dragged between strokes`);
  assert.equal(report.gripperContacts,0,`${report.name}: gripper hit the paper`);
+ assert.equal(report.bodyContacts,0,`${report.name}: painting arm hit Jumper's body`);
  assert(report.done,`${report.name}: ${report.warning||'timed out'}`);
  assert(report.checks.every(c=>c.landed&&c.lifted),'every stroke must land and lift');
  assert(report.checks.every(c=>c.samples>0&&c.touching/c.samples>.98),`${report.name}: missing paper contact`);
