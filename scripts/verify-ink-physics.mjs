@@ -10,7 +10,7 @@ const mj=await loadMujoco();mj.FS.mkdir('/jumper');
 for(const path of json('manifest.json').runtime.meshes){let directory='/jumper';for(const part of path.split('/').slice(0,-1)){directory+='/'+part;if(!mj.FS.analyzePath(directory,false).exists)mj.FS.mkdir(directory);}mj.FS.writeFile('/jumper/'+path,fs.readFileSync(new URL(path,root)));}
 const xml=fs.readFileSync(new URL('scene.xml',root),'utf8');
 const reports=[];
-const names=process.argv.slice(2);const cases=names.length?names:['bamboo','mountain','enso','corners','edges','dots','spiral','heart','star','zigzag','bamboo-light','bamboo-heavy'];
+const names=process.argv.slice(2);const cases=names.length?names:['bamboo','shan','yong','corners','edges','dots','spiral','heart','star','zigzag','bamboo-light','bamboo-heavy'];
 for(const name of cases){
  const settings={...defaults,...(name==='bamboo-light'?{pressure:.15,stiffness:.4,speed:1.8}:name==='bamboo-heavy'?{pressure:1,stiffness:2,speed:1.8}:{})};
  const physics=new InkPhysics(mj,xml,json('app/locomotion.json'),json('physics.json'),settings);

@@ -126,12 +126,34 @@ export function deposit(ctx: CanvasRenderingContext2D, brush: Brush, paper: Pape
   }
 }
 
-export function example(kind: 'enso' | 'mountain' | 'bamboo'): Stroke[] {
-  const stroke = (points: number[][]): Stroke => points.map(([x, y, p = .6], i) => ({ x, y, p, t: i * 24 }));
-  if (kind === 'enso') return [stroke(Array.from({ length: 180 }, (_, i) => {
-    const t = i / 179, a = .25 + t * Math.PI * 1.83, r = .29 + .014 * Math.sin(a * 3);
-    return [.5 + Math.cos(a) * r, .5 + Math.sin(a) * r, .18 + .72 * Math.sin(Math.PI * t) ** .7];
-  }))];
-  if (kind === 'mountain') return [stroke([[.15,.72,.3],[.34,.3,.8],[.49,.55,.5],[.64,.2,.9],[.85,.72,.2]]), stroke([[.2,.8,.6],[.79,.8,.3]])];
-  return [stroke([[.46,.86,.7],[.49,.64,.5],[.48,.4,.7],[.52,.14,.2]]), stroke([[.49,.54,.7],[.25,.35,.1]]), stroke([[.49,.65,.7],[.76,.46,.1]]), stroke([[.49,.36,.7],[.71,.22,.1]])];
+export type Example = 'yong' | 'shan' | 'bamboo';
+/** Chinese model characters in brush order. Each stroke is a list of runs that meet at sharp turns
+ * (折, 钩); runs are Chaikin-smoothed separately so turns stay crisp. Pressure follows 起笔, 行笔, 收笔. */
+export function example(kind: Example): Stroke[] {
+  const smooth = (run: number[][]) => {
+    let points = run;
+    for (let n = 0; n < 3; n++) points = [points[0], ...points.slice(0, -1).flatMap((a, i) => { const b = points[i + 1]; return [a.map((v, k) => v * .75 + b[k] * .25), a.map((v, k) => v * .25 + b[k] * .75)]; }), points[points.length - 1]];
+    return points;
+  };
+  const stroke = (...runs: number[][][]): Stroke => runs.flatMap((run, r) => smooth(run).slice(r ? 1 : 0)).map(([x, y, p], i) => ({ x, y, p, t: i * 24 }));
+  // 永: the eight principles of Yong, the classic exercise containing every basic stroke.
+  if (kind === 'yong') return [
+    stroke([[.47,.1,.35],[.51,.13,.7],[.54,.17,.85],[.52,.19,.5]]),
+    stroke([[.33,.28,.55],[.43,.27,.5],[.53,.255,.55],[.57,.26,.9]], [[.57,.26,.9],[.565,.42,.65],[.56,.62,.65],[.56,.82,.75],[.55,.88,.8]], [[.55,.88,.8],[.5,.85,.4],[.46,.81,.1]]),
+    stroke([[.2,.44,.5],[.3,.43,.5],[.4,.42,.85]], [[.4,.42,.85],[.36,.5,.6],[.28,.6,.4],[.16,.7,.1]]),
+    stroke([[.8,.33,.75],[.74,.4,.6],[.67,.47,.4],[.61,.51,.15]]),
+    stroke([[.62,.46,.3],[.68,.55,.45],[.75,.65,.7],[.82,.75,.95],[.87,.8,.8],[.94,.82,.15]]),
+  ];
+  if (kind === 'shan') return [
+    stroke([[.5,.14,.6],[.5,.3,.55],[.5,.55,.6],[.5,.77,.7]]),
+    stroke([[.22,.36,.65],[.22,.55,.55],[.22,.8,.85]], [[.22,.8,.85],[.5,.8,.55],[.79,.795,.6]]),
+    stroke([[.79,.33,.65],[.79,.55,.55],[.79,.84,.75],[.79,.88,.25]]),
+  ];
+  // 墨竹: stalk painted node by node, then tapering leaves.
+  return [
+    stroke([[.45,.92,.75],[.455,.81,.6],[.46,.71,.8]]), stroke([[.46,.69,.75],[.465,.57,.6],[.47,.46,.8]]),
+    stroke([[.47,.44,.75],[.475,.33,.6],[.48,.24,.8]]), stroke([[.48,.22,.7],[.485,.14,.55],[.49,.07,.3]]),
+    stroke([[.49,.45,.4],[.58,.4,.9],[.68,.36,.6],[.77,.33,.1]]), stroke([[.49,.47,.4],[.58,.5,.85],[.66,.53,.5],[.72,.56,.1]]),
+    stroke([[.47,.25,.4],[.39,.21,.85],[.31,.19,.5],[.24,.18,.1]]), stroke([[.47,.27,.4],[.39,.31,.8],[.33,.34,.45],[.27,.37,.1]]),
+  ];
 }

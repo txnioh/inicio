@@ -29,7 +29,7 @@ for(const height of [.0255,.024,.022,.02]){
  assert(vertical.contacts>=previousContacts);assert(vertical.force[2]>previousForce);
  previousContacts=vertical.contacts;previousForce=vertical.force[2];
 }
-for(const name of ['enso','mountain','bamboo'])for(const s of example(name)){
+for(const name of ['yong','shan','bamboo'])for(const s of example(name)){
  const result=resample(s);assert.deepEqual(result[0],s[0]);assert.deepEqual(result.at(-1),s.at(-1));
  assert(result.every(p=>p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&p.p>=0&&p.p<=1));
 }

@@ -42,6 +42,33 @@ function bambooHandle() {
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   return geometry;
 }
+const hanFont = '"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",serif';
+/** Characters as a transparent texture: carved inscriptions and gilt lettering. */
+function label(text: string, color: string, width: number, height: number, direction: 'horizontal' | 'vertical') {
+  const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d')!, step = (direction === 'vertical' ? height : width) / text.length;
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `${Math.min(step, direction === 'vertical' ? width : height) * .78}px ${hanFont}`;
+  [...text].forEach((c, i) => direction === 'vertical' ? ctx.fillText(c, width / 2, step * (i + .5)) : ctx.fillText(c, step * (i + .5), height / 2));
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; return texture;
+}
+/** 青花: cobalt bands, a wave border and lotus scrolls on white porcelain. */
+function blueAndWhite() {
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 256;
+  const ctx = canvas.getContext('2d')!, cobalt = '#26458f';
+  ctx.fillStyle = '#f5f4ef'; ctx.fillRect(0, 0, 1024, 256);
+  ctx.fillStyle = cobalt; ctx.fillRect(0, 10, 1024, 7); ctx.fillRect(0, 239, 1024, 7);
+  ctx.strokeStyle = cobalt; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); for (let x = 0; x <= 1024; x += 4) ctx.lineTo(x, 34 + 7 * Math.sin(x / 1024 * Math.PI * 32)); ctx.stroke();
+  ctx.beginPath(); for (let x = 0; x <= 1024; x += 4) ctx.lineTo(x, 136 + 38 * Math.sin(x / 1024 * Math.PI * 8)); ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const x = (i + .5) * 128, y = 136 + 38 * Math.sin((i + .5) * Math.PI) * -1;
+    ctx.fillStyle = cobalt;
+    for (let k = 0; k < 5; k++) { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2 + (k - 2) * .45); ctx.beginPath(); ctx.ellipse(0, -15, 7, 15, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    ctx.globalAlpha = .55; ctx.beginPath(); ctx.ellipse(x + 34, y + (i % 2 ? -26 : 26), 12, 6, .6, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = .7; for (let x = 8; x < 1024; x += 32) { ctx.beginPath(); ctx.moveTo(x, 218); ctx.lineTo(x + 16, 200); ctx.lineTo(x + 32, 218); ctx.stroke(); } ctx.globalAlpha = 1;
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; return texture;
+}
 function physical(color: THREE.ColorRepresentation, options: THREE.MeshPhysicalMaterialParameters = {}) {
   return new THREE.MeshPhysicalMaterial({ color, roughness: .6, ...options });
 }
@@ -59,6 +86,8 @@ export class InkStudio {
   private accumulator = 0;
   private reportAt = 0;
   private current: View = 'studio';
+  private sealed = false;
+  private get drawingSize() { return this.physics?.drawingSize ?? .054; }
   private physics!: InkPhysics;
   private visuals: { mesh: THREE.Object3D; body: number; p: THREE.Vector3; q: THREE.Quaternion }[] = [];
   // Painting arm and handle: see-through in the top view, which they would otherwise hide.
@@ -197,39 +226,98 @@ export class InkStudio {
     tuft.castShadow = true; tuft.frustumCulled = false; this.scene.add(tuft);
   }
 
+  // 文房四宝 — brush, ink, paper and inkstone — on a rosewood writing table.
   private buildDesk() {
     const p = this.paper, desk = new THREE.Group();
     desk.position.set(p.x, p.y, 0); desk.rotation.z = p.angle; this.scene.add(desk);
-    const felt = .0022, top = p.z - felt, table = p.size + .05;
-    const wood = new THREE.Mesh(new RoundedBoxGeometry(table, table, top, 4, .004), physical('#6b4a33', { roughness: .55, clearcoat: .35, clearcoatRoughness: .4 }));
+    const felt = .0022, top = p.z - felt, table = p.size + .05, far = table / 2 + .042;
+    const wood = new THREE.Mesh(new RoundedBoxGeometry(table, table, top, 4, .004), physical('#5b2c20', { roughness: .45, clearcoat: .5, clearcoatRoughness: .3 }));
     wood.position.z = top / 2; desk.add(wood);
-    const mat = new THREE.Mesh(new RoundedBoxGeometry(p.size + .014, p.size + .014, felt, 2, .0009), physical('#3c3d3a', { roughness: 1, sheen: .6, sheenColor: '#6c706a' }));
+    // 毛毡: the black felt under the paper.
+    const mat = new THREE.Mesh(new RoundedBoxGeometry(p.size + .014, p.size + .014, felt, 2, .0009), physical('#2a2a29', { roughness: 1, sheen: .6, sheenColor: '#5d5f5b' }));
     mat.position.z = top + felt / 2 - .0001; desk.add(mat);
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(p.size, p.size), new THREE.MeshStandardMaterial({ map: this.texture, roughness: .95 }));
     sheet.position.z = p.z + .00004; desk.add(sheet);
-    // Paperweights rest on the margins, outside the 54 mm drawing area and the tuft's spread.
-    const bronze = physical('#3d352b', { metalness: .55, roughness: .42 });
-    for (const side of [-1, 1]) {
-      const weight = new THREE.Mesh(new RoundedBoxGeometry(p.size * .86, .009, .0065, 3, .0018), bronze);
-      weight.position.set(0, side * (p.size / 2 - .007), p.z + .00325); desk.add(weight);
+    // 镇纸: zitan paperweights with a carved inscription, on the margins outside the 54 mm cell.
+    const zitan = physical('#3a1c15', { roughness: .4, clearcoat: .7, clearcoatRoughness: .25 });
+    for (const [side, text] of [[-1, '宁静致远'], [1, '笔墨精神']] as const) {
+      const weight = new THREE.Mesh(new RoundedBoxGeometry(p.size * .86, .01, .0065, 3, .0018), zitan);
+      weight.position.set(0, side * (p.size / 2 - .007), p.z + .00325);
+      const carving = new THREE.Mesh(new THREE.PlaneGeometry(p.size * .5, .0065), new THREE.MeshStandardMaterial({ map: label(text, '#9fb59b', 512, 64, 'horizontal'), transparent: true, roughness: .6 }));
+      carving.position.z = .00326; weight.add(carving); desk.add(weight);
     }
-    // Inkstone, ink stick and a brush rest beyond the far edge of the sheet.
-    const stone = new THREE.Mesh(new RoundedBoxGeometry(.074, .05, .013, 4, .003), physical('#2b2c2c', { roughness: .62 }));
-    stone.position.set(.03, table / 2 + .045, .0065); desk.add(stone);
-    const well = new THREE.Mesh(new RoundedBoxGeometry(.03, .04, .002, 3, .0009), physical('#0d0f0e', { roughness: .06, clearcoat: 1, clearcoatRoughness: .03 }));
-    well.position.set(.03 - .019, table / 2 + .045, .0126); desk.add(well);
-    const stick = new THREE.Mesh(new RoundedBoxGeometry(.012, .046, .007, 2, .0012), physical('#151514', { roughness: .4 }));
-    stick.position.set(.03 + .019, table / 2 + .045, .0165); stick.rotation.z = .25; desk.add(stick);
-    const label = new THREE.Mesh(new THREE.PlaneGeometry(.008, .02), physical('#b9974f', { metalness: .9, roughness: .35 }));
-    label.position.set(0, 0, .0036); stick.add(label);
-    const rest = new THREE.Group(), celadon = physical('#a3b59d', { roughness: .16, clearcoat: 1, clearcoatRoughness: .05 });
-    const bar = new THREE.Mesh(new THREE.CapsuleGeometry(.0035, .03, 6, 16), celadon); bar.rotation.z = Math.PI / 2; bar.scale.set(1, 1, .7); bar.position.z = .0025; rest.add(bar);
-    for (const x of [-.017, .017]) { const peak = new THREE.Mesh(new THREE.SphereGeometry(.0052, 20, 14), celadon); peak.scale.set(.8, .8, 1.2); peak.position.set(x, 0, .005); rest.add(peak); }
-    rest.position.set(-.055, table / 2 + .04, 0); desk.add(rest);
+    // 端砚: a purple Duan inkstone, grinding floor and ink pool, with a gold-lettered 徽墨 stick.
+    const stone = new THREE.Group(); stone.position.set(.03, far, 0); desk.add(stone);
+    const duan = new THREE.Mesh(new RoundedBoxGeometry(.074, .052, .013, 4, .003), physical('#4a3940', { roughness: .7 }));
+    duan.position.z = .0065; stone.add(duan);
+    const floor = new THREE.Mesh(new RoundedBoxGeometry(.05, .034, .001, 3, .0006), physical('#3c2e34', { roughness: .45, clearcoat: .4 }));
+    floor.position.set(.006, 0, .0131); stone.add(floor);
+    const pool = new THREE.Mesh(new RoundedBoxGeometry(.012, .034, .0012, 3, .0005), physical('#070808', { roughness: .04, clearcoat: 1, clearcoatRoughness: .02 }));
+    pool.position.set(-.027, 0, .0129); stone.add(pool);
+    const stick = new THREE.Mesh(new RoundedBoxGeometry(.012, .05, .007, 2, .0012), physical('#121212', { roughness: .35 }));
+    stick.position.set(.012, .002, .0172); stick.rotation.z = .2; stone.add(stick);
+    const gilt = new THREE.Mesh(new THREE.PlaneGeometry(.008, .032), new THREE.MeshStandardMaterial({ map: label('徽墨', '#d2ac5c', 64, 256, 'vertical'), transparent: true, metalness: .8, roughness: .3 }));
+    gilt.position.z = .0036; stick.add(gilt);
+    // 笔山: a five-peak celadon brush rest.
+    const rest = new THREE.Group(), celadon = physical('#97b394', { roughness: .14, clearcoat: 1, clearcoatRoughness: .05 });
+    const base = new THREE.Mesh(new THREE.CapsuleGeometry(.0034, .036, 6, 16), celadon); base.rotation.z = Math.PI / 2; base.scale.set(1, 1, .6); base.position.z = .002; rest.add(base);
+    for (const [x, h] of [[-.018, .006], [-.009, .009], [0, .013], [.009, .009], [.018, .006]] as const) {
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(.0052, h, 18), celadon); peak.rotation.x = Math.PI / 2; peak.position.set(x, 0, h / 2 + .001); rest.add(peak);
+    }
+    rest.position.set(-.045, far, 0); desk.add(rest);
+    // 笔筒: blue-and-white porcelain brush pot holding two spare brushes.
+    const pot = new THREE.Group(); pot.position.set(.105, far - .004, 0); desk.add(pot);
+    const porcelain = new THREE.Mesh(new THREE.CylinderGeometry(.02, .019, .055, 48, 1, true), physical('#ffffff', { map: blueAndWhite(), roughness: .12, clearcoat: 1, clearcoatRoughness: .04, side: THREE.DoubleSide }));
+    porcelain.rotation.x = Math.PI / 2; porcelain.position.z = .0275; pot.add(porcelain);
+    const bottom = new THREE.Mesh(new THREE.CircleGeometry(.019, 40), physical('#f2f0ea', { roughness: .2 })); bottom.position.z = .004; pot.add(bottom);
+    const handle = bambooHandle(), lacquer = physical('#ffffff', { vertexColors: true, roughness: .42, clearcoat: .6 });
+    for (const [x, y, tilt, turn] of [[.004, .003, .2, .4], [-.005, -.002, .26, 2.6]] as const) {
+      const spare = new THREE.Group(); spare.add(new THREE.Mesh(handle, lacquer));
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(.0045, .026, 18), physical('#ede4d2', { roughness: .8 })); tuft.rotation.x = -Math.PI / 2; tuft.position.z = brushGeometry.root - .011; spare.add(tuft);
+      spare.rotation.set(Math.PI, 0, 0); spare.scale.setScalar(.6); spare.position.set(x, y, .006 + .101 * .6); const lean = new THREE.Group(); lean.rotation.set(tilt * Math.cos(turn), tilt * Math.sin(turn), 0); lean.add(spare); pot.add(lean);
+    }
+    // 印章 and 印泥: a Shoushan-stone seal beside its cinnabar paste.
+    const seal = new THREE.Group(); seal.position.set(-.1, far - .006, 0); desk.add(seal);
+    const box = new THREE.Mesh(new THREE.CylinderGeometry(.014, .013, .008, 40), physical('#f3f1ea', { map: blueAndWhite(), roughness: .12, clearcoat: 1 })); box.rotation.x = Math.PI / 2; box.position.z = .004; seal.add(box);
+    const paste = new THREE.Mesh(new THREE.CircleGeometry(.012, 40), physical('#a8201a', { roughness: .75 })); paste.position.z = .00801; seal.add(paste);
+    const stoneSeal = new THREE.Mesh(new RoundedBoxGeometry(.011, .011, .03, 3, .0015), physical('#c8955a', { roughness: .25, clearcoat: .8, transmission: .15, thickness: .01 }));
+    stoneSeal.position.set(.024, .004, .015); seal.add(stoneSeal);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(.0048, 18, 12), stoneSeal.material); knob.scale.set(1, 1, .8); knob.position.set(.024, .004, .031); seal.add(knob);
     desk.traverse(o => { if (o instanceof THREE.Mesh) { o.castShadow = o !== sheet; o.receiveShadow = true; } });
   }
 
-  clear() { this.inkContext.fillStyle = '#f8f5ec'; this.inkContext.fillRect(0, 0, 1200, 1200); const ctx = this.inkContext; for (let i = 0; i < 14000; i++) { const x = (i * 173.137) % 1200, y = (i * 317.731) % 1200; ctx.fillStyle = i % 2 ? 'rgba(110,95,66,.035)' : 'rgba(255,255,255,.15)'; ctx.fillRect(x, y, .6 + (i % 3) * .4, .5); } this.texture.needsUpdate = true; this.drawOutput(); }
+  /** 宣纸: warm xuan paper with long fibres, and the red 米字格 cell around the 54 mm drawing area. */
+  clear() {
+    const ctx = this.inkContext, size = 1200;
+    this.sealed = false;
+    ctx.fillStyle = '#f6f1e3'; ctx.fillRect(0, 0, size, size);
+    let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 2600; i++) {
+      const x = random() * size, y = random() * size, a = random() * Math.PI, l = 6 + random() * 26;
+      ctx.strokeStyle = random() < .5 ? 'rgba(150,128,90,.07)' : 'rgba(255,255,255,.22)'; ctx.lineWidth = .4 + random() * .7;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * l * .5 + (random() - .5) * 6, y + Math.sin(a) * l * .5 + (random() - .5) * 6, x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+    }
+    const cell = size * this.drawingSize / this.paper.size, o = (size - cell) / 2;
+    ctx.strokeStyle = 'rgba(188,62,44,.42)'; ctx.lineWidth = 2.4; ctx.strokeRect(o, o, cell, cell);
+    ctx.setLineDash([9, 8]); ctx.lineWidth = 1.2; ctx.beginPath();
+    for (const [a, b, c, d] of [[.5, 0, .5, 1], [0, .5, 1, .5], [0, 0, 1, 1], [1, 0, 0, 1]]) { ctx.moveTo(o + a * cell, o + b * cell); ctx.lineTo(o + c * cell, o + d * cell); }
+    ctx.stroke(); ctx.setLineDash([]);
+    this.texture.needsUpdate = true; this.drawOutput();
+  }
+  /** 白文印: a white-on-red seal pressed beside the finished character. */
+  private stamp() {
+    const ctx = this.inkContext, size = 1200, cell = size * this.drawingSize / this.paper.size, x = (size + cell) / 2 + 40, y = (size + cell) / 2 - 92, w = 76;
+    ctx.save(); ctx.translate(x + w / 2, y + w / 2); ctx.rotate(-.03);
+    ctx.fillStyle = 'rgba(176,34,26,.9)'; ctx.fillRect(-w / 2, -w / 2, w, w);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.font = `64px ${hanFont}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText('墨', 0, 3);
+    ctx.restore();
+    // Uneven pressure leaves the paper showing through the cinnabar.
+    let seed = 3; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    ctx.fillStyle = 'rgba(246,241,227,.55)'; for (let i = 0; i < 90; i++) ctx.fillRect(x + random() * w, y + random() * w, 1 + random() * 3, 1 + random() * 2);
+    this.texture.needsUpdate = true; this.drawOutput();
+  }
   private drawOutput() { const ctx = this.output.getContext('2d')!; ctx.clearRect(0, 0, this.output.width, this.output.height); ctx.drawImage(this.inkCanvas, 0, 0, this.output.width, this.output.height); }
   refill() { this.brush.refill(); this.report(); }
   copy(strokes: Stroke[]) { if (!this.physics) return; this.clear(); this.physics.settings = this.settings; this.physics.copy(strokes); this.report(); }
@@ -251,7 +339,7 @@ export class InkStudio {
     else { this.orbit.target.set(p.x * .55, p.y * .5, .055); this.camera.position.copy(this.orbit.target).addScaledVector(new THREE.Vector3(1, .32, .72).normalize(), .95 * far); }
     this.orbit.update();
   }
-  export() { const a = document.createElement('a'); a.download = 'jumper-tinta.png'; a.href = this.inkCanvas.toDataURL('image/png'); a.click(); }
+  export() { const a = document.createElement('a'); a.download = 'jumper-caligrafia.png'; a.href = this.inkCanvas.toDataURL('image/png'); a.click(); }
 
   private tick = (now: number) => {
     if (this.disposed) return;
@@ -263,6 +351,7 @@ export class InkStudio {
       this.accumulator = Math.min(this.accumulator, .05);
     } else this.accumulator = 0;
     this.draw();
+    if (this.physics.done && !this.sealed) { this.sealed = true; this.stamp(); }
     if (now - this.reportAt > 100) { this.reportAt = now; this.drawOutput(); this.report(); }
   };
 
