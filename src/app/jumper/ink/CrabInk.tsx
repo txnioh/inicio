@@ -3,10 +3,10 @@ import { InkStudio, initialStats } from './studio';
 import { defaults, clamp, example, type Example, type Stroke, type BrushSettings } from './brush';
 import './ink.css';
 
-type IconName = 'play' | 'pause' | 'undo' | 'clear' | 'download' | 'drop' | 'arrow' | 'sliders' | 'close';
+type IconName = 'undo' | 'clear' | 'download' | 'drop' | 'arrow' | 'sliders' | 'close';
 function Icon({ name }: { name: IconName }) {
   return <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {name === 'play' ? <path d="m8 5 11 7-11 7Z"/> : name === 'pause' ? <path d="M8 5v14M16 5v14"/> : name === 'undo' ? <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/> : name === 'clear' ? <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/> : name === 'download' ? <path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/> : name === 'drop' ? <path d="M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/> : name === 'sliders' ? <path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M6 14v6"/> : name === 'close' ? <path d="m6 6 12 12M18 6 6 18"/> : <path d="M5 12h14m-6-6 6 6-6 6"/>}
+    {name === 'undo' ? <path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/> : name === 'clear' ? <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/> : name === 'download' ? <path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/> : name === 'drop' ? <path d="M12 3C10 7 5 11 5 15a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/> : name === 'sliders' ? <path d="M4 7h10m4 0h2M4 17h2m4 0h10M14 4v6M6 14v6"/> : name === 'close' ? <path d="m6 6 12 12M18 6 6 18"/> : <path d="M5 12h14m-6-6 6 6-6 6"/>}
   </svg>;
 }
 
@@ -98,7 +98,7 @@ export default function CrabInk() {
   return <main className={`ink-studio${settingsOpen?' ink-settings-open':''}`} tabIndex={-1}>
     <div className="ink-stage">
       <div ref={host} className="ink-scene"/>
-      {!stats.ready||error?<div className="ink-loading" role={error?'alert':'status'}><span className="ink-loading-glyph">墨</span><p>{error||'Grinding the ink and laying out the xuan paper…'}</p>{error?<button onClick={()=>setRetry(n=>n+1)}>Restart</button>:null}</div>:null}
+      {!stats.ready||error||stats.warning?<div className="ink-loading" role={error||stats.warning?'alert':'status'}><span className="ink-loading-glyph">墨</span><p>{error||stats.warning||'Grinding the ink and laying out the xuan paper…'}</p>{error||stats.warning?<button onClick={()=>setRetry(n=>n+1)}>Restart</button>:null}</div>:null}
     </div>
 
     <header className="ink-bar">
@@ -125,14 +125,8 @@ export default function CrabInk() {
       <button className="ink-copy" onClick={copy} disabled={!stats.ready||!count||stats.running||!!error}>{stats.done?'Again':'Copy'}<Icon name="arrow"/></button>
     </section>
 
-    <div className="ink-status" role="status">
-      <span className={`ink-dot${stats.running?' is-active':''}${error||stats.warning?' is-error':''}`}/>
-      <span className="ink-status-text" key={status}>{status}</span>
-      {started?<>
-        <span className="ink-meter" aria-hidden="true"><span style={{transform:`scaleX(${stats.progress})`}}/></span>
-        {!stats.done?<button className="ink-icon-button" onClick={()=>engine.current?.toggle()} disabled={!!error} aria-label={stats.running?'Pause':'Resume'} title={stats.running?'Pause':'Resume'}><Icon name={stats.running?'pause':'play'}/></button>:null}
-      </>:null}
-    </div>
+    {/* Status for screen readers only; simulation warnings show in the overlay above. */}
+    <p className="ink-sr" role="status">{status}</p>
 
     <figure className={`ink-result${stats.done?' is-sealed':''}`}>
       <canvas ref={output} width="600" height="600" aria-label="Copy made by the bristles touching the paper"/>
