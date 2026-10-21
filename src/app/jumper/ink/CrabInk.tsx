@@ -141,6 +141,7 @@ export default function CrabInk() {
       <figcaption><span>Copia</span><button className="ink-icon-button" onClick={()=>engine.current?.export()} disabled={!hasMarks} aria-label="Descargar copia en PNG" title="Descargar PNG"><Icon name="download"/></button></figcaption>
     </figure>
 
+    {settingsOpen?<div className="ink-scrim" onClick={()=>setSettingsOpen(false)} aria-hidden="true"/>:null}
     <aside id="ink-settings-panel" className="ink-settings" hidden={!settingsOpen} aria-label="Ajustes del pincel">
       <label><span>Presión<output>{Math.round(settings.pressure*100)}%</output></span><input type="range" min=".15" max="1" step=".01" value={settings.pressure} disabled={stats.running} onChange={e=>change('pressure',+e.target.value)}/></label>
       <label><span>Cerdas<output>{settings.stiffness<.8?'Suaves':settings.stiffness>1.3?'Firmes':'Medias'}</output></span><input aria-label="Rigidez de las cerdas" type="range" min=".4" max="2" step=".05" value={settings.stiffness} onChange={e=>change('stiffness',+e.target.value)}/></label>

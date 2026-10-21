@@ -151,7 +151,8 @@ export class InkStudio {
       const { width, height } = host.getBoundingClientRect();
       this.renderer.setSize(width, height); this.camera.aspect = width / Math.max(height, 1);
       // On wide screens the drawing card covers the left; frame the scene in the remaining space.
-      const shift = width > 760 ? Math.min(190, width * .12) : 0;
+      // The card scales with the screen (ink.css --u), so the shift is a share of the width, not a fixed amount.
+      const shift = width > 760 ? width * .12 : 0;
       if (shift) this.camera.setViewOffset(width, height, -shift, 0, width, height); else this.camera.clearViewOffset();
       this.camera.updateProjectionMatrix();
       this.view(this.current);
