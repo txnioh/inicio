@@ -1,5 +1,5 @@
-import loadMujoco, { type MainModule, type MjData, type MjModel, type DoubleBuffer } from '@mujoco/mujoco';
-import wasmUrl from '@mujoco/mujoco/mujoco.wasm?url';
+import type { MainModule, MjData, MjModel, DoubleBuffer } from '@mujoco/mujoco';
+import { mujocoModule, type AssetManifest } from './assets';
 import * as THREE from 'three';
 import { RobotController } from './controller';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -27,19 +27,7 @@ interface PhysicalConfig {
   feet: string[];
   servo: { plateau_torque_nm: number; corner_speed_rpm: number; decay_speed_rpm: number; cutoff_speed_rpm: number; thermal_continuous_torque_nm: number; thermal_time_constant_s: number };
 }
-interface AssetManifest {
-  runtime: {
-    model: string; geometry: string; meshes: string[];
-    geometries: { vertices: number; vertexCount: number; normals: number; faces: number; faceCount: number }[];
-    visuals: { name: string; body: string; geometry: number; position: number[]; quaternion: number[]; color: number[] }[];
-  };
-}
 type Drawable = { id: number; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; name: string; color: THREE.Color; collision: boolean; body?: { id: number; position: THREE.Vector3; quaternion: THREE.Quaternion } };
-
-let modulePromise: Promise<MainModule> | undefined;
-function mujocoModule() {
-  return modulePromise ??= loadMujoco({ locateFile: () => wasmUrl }).catch(error => { modulePromise = undefined; throw error; });
-}
 
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(`/jumper/${path}`, { signal });

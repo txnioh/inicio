@@ -1,0 +1,131 @@
+/** Reduced-order wet brush: inertial filaments, compliant contact and Coulomb friction.
+ * Not a fluid solver: ink absorption is a phenomenological paper model. Units are metres/N/s. */
+export type Vec = [number, number, number];
+export type Sample = { x: number; y: number; p: number; t: number };
+export type Stroke = Sample[];
+export type BrushSettings = { pressure: number; stiffness: number; ink: number; speed: number };
+export const defaults: BrushSettings = { pressure: 1, stiffness: .4, ink: .85, speed: 1.8 };
+export const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+export const hairCount = 61;
+export type Hair = { u: number; v: number; length: number; x: number; y: number; z: number; vx: number; vy: number; wet: number; contact: boolean; oldX: number; oldY: number; normal: number; idealZ: number };
+export class Brush {
+  hairs: Hair[] = [];
+  force: Vec = [0, 0, 0];
+  center: Vec = [0, 0, 0];
+  moment: Vec = [0, 0, 0];
+  contacts = 0;
+  speed = 0;
+  constructor() {
+    for (let i = 0; i < hairCount; i++) {
+      const r = Math.sqrt(i / (hairCount - 1)), a = i * 2.399963229728653;
+      this.hairs.push({ u: r * Math.cos(a), v: r * Math.sin(a), length: .026 - .0045 * r ** 1.8,
+        x: 0, y: 0, z: 1, vx: 0, vy: 0, wet: 1, contact: false, oldX: 0, oldY: 0, normal: 0, idealZ: 1 });
+    }
+  }
+  refill() { for (const h of this.hairs) h.wet = 1; }
+  reset() { for (const h of this.hairs) { h.z = 1; h.vx = h.vy = 0; h.contact = false; h.normal = 0; h.idealZ = 1; h.wet = 1; } }
+  step(root: Vec, basis: number[], paper: { x: number; y: number; z: number; size: number }, dt: number, settings: BrushSettings) {
+    this.force = [0, 0, 0]; this.center = [0, 0, paper.z]; this.moment = [0, 0, 0]; this.contacts = 0; this.speed = 0;
+    for (const h of this.hairs) {
+      // The tuft fans out under compression; a pointed tip becomes a broad belly.
+      const compression = Math.max(0, paper.z - root[2] + basis[8] * h.length);
+      const spread = .00065 + Math.min(.007, compression * .8);
+      const ix = root[0] - basis[2] * h.length + spread * (basis[0] * h.u + basis[1] * h.v);
+      const iy = root[1] - basis[5] * h.length + spread * (basis[3] * h.u + basis[4] * h.v);
+      const iz = root[2] - basis[8] * h.length + spread * (basis[6] * h.u + basis[7] * h.v);
+      const inside = Math.abs(ix - paper.x) <= paper.size / 2 && Math.abs(iy - paper.y) <= paper.size / 2;
+      const penetration = inside ? Math.max(0, paper.z - iz) : 0;
+      const verticalSpeed = h.idealZ === 1 ? 0 : (iz - h.idealZ) / dt;
+      h.idealZ = iz;
+      const normal = penetration > 0 ? clamp(penetration * 2.4 * settings.stiffness - verticalSpeed * .003, 0, .035) : 0;
+      h.normal = normal;
+      const k = 1.3 * settings.stiffness, mass = .000003, damping = .0018;
+      if (h.z === 1) { h.x = ix; h.y = iy; }
+      const wasContact = h.contact;
+      h.oldX = h.x; h.oldY = h.y;
+      const fx = k * (ix - h.x), fy = k * (iy - h.y), pull = Math.hypot(fx, fy);
+      const friction = .18 * normal;
+      if (wasContact && normal > 0 && pull < friction && Math.hypot(h.vx, h.vy) < .001) {
+        h.vx = h.vy = 0;
+      } else {
+        const resistance = Math.min(.95, friction / Math.max(pull, 1e-9));
+        const denominator = 1 + dt * damping / mass + dt * dt * k / mass;
+        h.vx = (h.vx + dt * fx * (1 - resistance) / mass) / denominator;
+        h.vy = (h.vy + dt * fy * (1 - resistance) / mass) / denominator;
+        h.x += h.vx * dt; h.y += h.vy * dt;
+      }
+      h.z = penetration > 0 ? paper.z : iz;
+      h.contact = normal > .00015 && Math.abs(h.x - paper.x) <= paper.size / 2 && Math.abs(h.y - paper.y) <= paper.size / 2;
+      if (!wasContact) { h.oldX = h.x; h.oldY = h.y; }
+      if (h.contact) {
+        const speed = Math.hypot(h.vx, h.vy);
+        const mu = .2 * normal;
+        this.force[0] -= mu * h.vx / Math.max(speed, .002);
+        this.force[1] -= mu * h.vy / Math.max(speed, .002);
+        this.force[2] += normal;
+        this.center[0] += h.x * normal; this.center[1] += h.y * normal;
+        this.contacts++; this.speed += speed;
+        h.wet = Math.max(.03, h.wet - speed * dt * .85);
+      }
+    }
+    this.speed /= Math.max(1, this.contacts);
+    if (this.force[2] > 0) {
+      this.center[0] /= this.force[2]; this.center[1] /= this.force[2];
+      for (const h of this.hairs) if (h.contact) {
+        const dx = h.x - this.center[0], dy = h.y - this.center[1];
+        this.moment[0] += dy * h.normal; this.moment[1] -= dx * h.normal;
+        const speed = Math.max(.002, Math.hypot(h.vx, h.vy));
+        this.moment[2] += (dy * h.vx - dx * h.vy) * .2 * h.normal / speed;
+      }
+    }
+  }
+}
+
+/** Fixed distance samples retain stroke order and pen pressure; never join separate strokes. */
+export function resample(stroke: Stroke, spacing = .004): Stroke {
+  if (!stroke.length) return [];
+  const result: Stroke = [{ ...stroke[0] }];
+  for (let i = 1; i < stroke.length; i++) {
+    const a = stroke[i - 1], b = stroke[i];
+    const count = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / spacing));
+    for (let j = 1; j <= count; j++) {
+      if (j === count) { result.push({ ...b }); continue; }
+      const t = j / count;
+      result.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, p: a.p + (b.p - a.p) * t, t: a.t + (b.t - a.t) * t });
+    }
+  }
+  return result;
+}
+
+/** Draw only physical filament contacts, never the requested path. */
+export function deposit(ctx: CanvasRenderingContext2D, brush: Brush, paper: { x: number; y: number; size: number }, settings: BrushSettings, dt: number) {
+  const scale = ctx.canvas.width / paper.size;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < brush.hairs.length; i++) {
+    const h = brush.hairs[i];
+    if (!h.contact) continue;
+    const x = (h.x - paper.x) * scale + ctx.canvas.width / 2;
+    const y = -(h.y - paper.y) * scale + ctx.canvas.height / 2;
+    const oldX = (h.oldX - paper.x) * scale + ctx.canvas.width / 2;
+    const oldY = -(h.oldY - paper.y) * scale + ctx.canvas.height / 2;
+    const grain = .65 + .35 * Math.sin(Math.floor(x * 1.7) * 12.9898 + Math.floor(y * 1.7) * 78.233 + i);
+    ctx.strokeStyle = `rgba(24,27,25,${clamp(settings.ink * h.wet * grain * dt * 190, .01, .6)})`;
+    ctx.lineWidth = (.00016 + settings.ink * .00018) * scale;
+    ctx.beginPath(); ctx.moveTo(oldX, oldY); ctx.lineTo(x, y); ctx.stroke();
+    // Small wet footprints accumulate while stationary; slower marks darken naturally.
+    if (Math.hypot(x - oldX, y - oldY) < .05) {
+      ctx.fillStyle = `rgba(24,27,25,${settings.ink * h.wet * dt * 12})`;
+      ctx.beginPath(); ctx.ellipse(x, y, .6 + settings.ink, .45 + settings.ink, 0, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+export function example(kind: 'enso' | 'mountain' | 'bamboo'): Stroke[] {
+  const stroke = (points: number[][]): Stroke => points.map(([x, y, p = .6], i) => ({ x, y, p, t: i * 24 }));
+  if (kind === 'enso') return [stroke(Array.from({ length: 180 }, (_, i) => {
+    const t = i / 179, a = .25 + t * Math.PI * 1.83, r = .29 + .014 * Math.sin(a * 3);
+    return [.5 + Math.cos(a) * r, .5 + Math.sin(a) * r, .18 + .72 * Math.sin(Math.PI * t) ** .7];
+  }))];
+  if (kind === 'mountain') return [stroke([[.15,.72,.3],[.34,.3,.8],[.49,.55,.5],[.64,.2,.9],[.85,.72,.2]]), stroke([[.2,.8,.6],[.79,.8,.3]])];
+  return [stroke([[.46,.86,.7],[.49,.64,.5],[.48,.4,.7],[.52,.14,.2]]), stroke([[.49,.54,.7],[.25,.35,.1]]), stroke([[.49,.65,.7],[.76,.46,.1]]), stroke([[.49,.36,.7],[.71,.22,.1]])];
+}
