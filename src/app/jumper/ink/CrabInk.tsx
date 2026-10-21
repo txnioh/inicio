@@ -128,7 +128,7 @@ export default function CrabInk() {
 
     <div className="ink-status" role="status">
       <span className={`ink-dot${stats.running?' is-active':''}${error||stats.warning?' is-error':''}`}/>
-      <span className="ink-status-text">{status}</span>
+      <span className="ink-status-text" key={status}>{status}</span>
       {started?<>
         <span className="ink-meter" aria-hidden="true"><span style={{transform:`scaleX(${stats.progress})`}}/></span>
         <span className="ink-percent">{progress}%</span>
@@ -136,7 +136,7 @@ export default function CrabInk() {
       </>:null}
     </div>
 
-    <figure className="ink-result">
+    <figure className={`ink-result${stats.done?' is-sealed':''}`}>
       <canvas ref={output} width="600" height="600" aria-label="Copia producida por el contacto de las cerdas"/>
       <figcaption><span>Copia</span><button className="ink-icon-button" onClick={()=>engine.current?.export()} disabled={!hasMarks} aria-label="Descargar copia en PNG" title="Descargar PNG"><Icon name="download"/></button></figcaption>
     </figure>

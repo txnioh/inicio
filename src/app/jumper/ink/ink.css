@@ -58,7 +58,8 @@
 .ink-status { position:absolute; z-index:2; left:50%; bottom:24px; transform:translateX(-50%); display:flex; align-items:center; gap:10px; height:36px; padding:0 6px 0 14px; white-space:nowrap;
   border-radius:99px; background:#fbfaf7cc; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:inset 0 0 0 1px #0000000d; color:var(--muted); }
 .ink-status:not(:has(.ink-meter)) { padding-right:14px; }
-.ink-status-text { color:var(--ink); }
+.ink-status-text { color:var(--ink); animation:ink-fade .35s ease-out; }
+@keyframes ink-fade { from { opacity:0; transform:translateY(2px); } }
 .ink-dot { width:6px; height:6px; border-radius:50%; background:var(--faint); }
 .ink-dot.is-active { background:#6f8a5c; animation:ink-breathe 1.4s ease-in-out infinite; }
 .ink-dot.is-error { background:var(--accent); animation:none; }
@@ -69,6 +70,9 @@
 /* Result sheet */
 .ink-result { position:absolute; z-index:2; right:28px; bottom:24px; width:clamp(130px,13vw,184px); margin:0; padding:8px 8px 4px; background:var(--card); border-radius:10px;
   box-shadow:0 0 0 1px #0000000a,0 18px 40px -18px #3a32261f; }
+/* The sealed copy lifts slightly and settles, like a sheet set down. */
+.ink-result.is-sealed { animation:ink-settle 1.1s cubic-bezier(.3,.7,.2,1); }
+@keyframes ink-settle { 35% { transform:translateY(-5px); box-shadow:0 0 0 1px #0000000a,0 26px 44px -18px #3a32262e; } }
 .ink-result canvas { display:block; width:100%; height:auto; border-radius:4px; }
 .ink-result figcaption { display:flex; align-items:center; justify-content:space-between; padding-left:4px; color:var(--muted); }
 .ink-result .ink-icon-button { width:26px; height:26px; }

@@ -7,6 +7,7 @@ import { mujocoModule, type AssetManifest } from '../assets';
 import { dressQinghua } from '../qinghua';
 import { deposit, type BrushSettings, type Paper, type Stroke } from './brush';
 import { InkPhysics, brushGeometry } from './physics';
+import { Mood } from './mood';
 
 export type StudioStats = { ready: boolean; running: boolean; done: boolean; progress: number; force: number; contacts: number; speed: number; error: number; ink: number; stroke: number; total: number; torque: number; warning: string };
 export const initialStats: StudioStats = { ready: false, running: false, done: false, progress: 0, force: 0, contacts: 0, speed: 0, error: 0, ink: 1, stroke: 0, total: 0, torque: 0, warning: '' };
@@ -88,6 +89,11 @@ export class InkStudio {
   private reportAt = 0;
   private current: View = 'studio';
   private sealed = false;
+  private mood?: Mood;
+  /** Seconds: when the arm may move after Jumper looks at the drawing, and when the finish gesture began. */
+  private pendingStart = 0;
+  private finishedAt = 0;
+  private finishGoal: [number, number] = [0, 0];
   private get drawingSize() { return this.physics?.drawingSize ?? .054; }
   private physics!: InkPhysics;
   private visuals: { mesh: THREE.Object3D; body: number; p: THREE.Vector3; q: THREE.Quaternion }[] = [];
@@ -169,6 +175,7 @@ export class InkStudio {
     this.buildRobot(manifest, binary, mj);
     this.buildBrush();
     this.buildDesk();
+    this.mood = new Mood(this.scene);
     this.view(this.current); this.frame = requestAnimationFrame(this.tick);
     this.report();
   }
@@ -324,9 +331,16 @@ export class InkStudio {
   }
   private drawOutput() { const ctx = this.output.getContext('2d')!; ctx.clearRect(0, 0, this.output.width, this.output.height); ctx.drawImage(this.inkCanvas, 0, 0, this.output.width, this.output.height); }
   refill() { this.brush.refill(); this.report(); }
-  copy(strokes: Stroke[]) { if (!this.physics) return; this.clear(); this.physics.settings = this.settings; this.physics.copy(strokes); this.report(); }
-  toggle() { this.physics?.toggle(); this.report(); }
-  stop() { this.physics?.stop(); this.report(); }
+  copy(strokes: Stroke[]) {
+    if (!this.physics) return;
+    this.clear(); this.physics.settings = this.settings; this.physics.copy(strokes); this.finishedAt = 0;
+    // Jumper first blinks and looks at the sheet; the arm starts 0.7 s later.
+    const now = performance.now() / 1000;
+    if (this.physics.running) { this.physics.running = false; this.pendingStart = now + .7; this.mood?.start(now); }
+    this.report();
+  }
+  toggle() { if (this.pendingStart) this.pendingStart = 0; else this.physics?.toggle(); this.report(); }
+  stop() { this.pendingStart = this.finishedAt = 0; this.physics?.stop(); this.report(); }
   view(view: View) {
     this.current = view;
     for (const m of this.ghosts) { m.transparent = view === 'paper'; m.opacity = view === 'paper' ? .09 : 1; m.depthWrite = view !== 'paper'; m.needsUpdate = true; }
@@ -351,15 +365,30 @@ export class InkStudio {
     if (this.disposed) return;
     this.frame = requestAnimationFrame(this.tick);
     const elapsed = this.previous ? Math.min(.04, (now - this.previous) / 1000) : 0; this.previous = now;
+    this.gesture(now / 1000);
     if (!document.hidden) {
       this.accumulator += elapsed; const start = performance.now();
       try { while (this.accumulator >= .002 && performance.now() - start < 14) { this.physics.settings = this.settings; this.physics.step(.002, (brush, dt) => deposit(this.inkContext, brush, this.paper, this.settings, dt)); this.accumulator -= .002; } } catch (error) { this.physics.running = false; this.physics.warning = error instanceof Error ? error.message : 'Error de simulación'; this.onError(this.physics.warning); cancelAnimationFrame(this.frame); }
       this.accumulator = Math.min(this.accumulator, .05);
     } else this.accumulator = 0;
+    this.mood?.update(now / 1000, elapsed, new THREE.Vector3(...this.physics.tip()), this.physics.running && this.brush.contacts > 0);
     this.draw();
-    if (this.physics.done && !this.sealed) { this.sealed = true; this.stamp(); }
+    if (this.physics.done && !this.sealed) {
+      this.sealed = true; this.stamp(); this.mood?.finish(now / 1000);
+      this.finishedAt = now / 1000; this.finishGoal = [this.physics.goal[0], this.physics.goal[1]];
+    }
     if (now - this.reportAt > 100) { this.reportAt = now; this.drawOutput(); this.report(); }
   };
+
+  /** The start delay, and the finish: the brush rises 2 cm, is held a moment and comes back, all through the arm's IK. */
+  private gesture(now: number) {
+    const p = this.physics;
+    if (this.pendingStart && now >= this.pendingStart) { this.pendingStart = 0; p.running = true; }
+    if (!this.finishedAt || !p.done || p.running) return;
+    const k = now - this.finishedAt, ease = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
+    p.goal = [this.finishGoal[0], this.finishGoal[1], this.paper.z + .014 + .02 * ease((k - .4) / 1) * (1 - ease((k - 2.8) / 1.1))];
+    if (k > 4) this.finishedAt = 0;
+  }
 
   private draw() {
     const d = this.data, position = new THREE.Vector3(), q = new THREE.Quaternion();
@@ -415,7 +444,7 @@ export class InkStudio {
   private report() {
     const p = this.physics; if (!p) return;
     this.host.dataset.physics = JSON.stringify(p.snapshot());
-    this.onStats({ ready: true, running: p.running, done: p.done, progress: p.progress, force: p.brush.force[2], contacts: p.brush.contacts, speed: p.brush.speed * 1000, error: p.error, ink: p.brush.hairs.reduce((sum, h) => sum + h.wet, 0) / 61, stroke: Math.min(p.total, p.stroke + 1), total: p.total, torque: p.peakTorque, warning: p.warning });
+    this.onStats({ ready: true, running: p.running || !!this.pendingStart, done: p.done, progress: p.progress, force: p.brush.force[2], contacts: p.brush.contacts, speed: p.brush.speed * 1000, error: p.error, ink: p.brush.hairs.reduce((sum, h) => sum + h.wet, 0) / 61, stroke: Math.min(p.total, p.stroke + 1), total: p.total, torque: p.peakTorque, warning: p.warning });
   }
   dispose() { this.disposed = true; this.abort.abort(); cancelAnimationFrame(this.frame); this.resize.disconnect(); this.orbit.dispose(); this.scene.environment?.dispose(); this.scene.traverse(o => { if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) { o.geometry.dispose(); for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose(); } }); this.texture.dispose(); this.renderer.dispose(); this.renderer.domElement.remove(); this.physics?.dispose(); }
 }

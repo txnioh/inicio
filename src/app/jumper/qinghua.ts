@@ -127,16 +127,21 @@ export function dressQinghua(name: string, mesh: THREE.Mesh<THREE.BufferGeometry
   knob.castShadow = knob.receiveShadow = true; knob.userData.dress = true; mesh.add(knob);
 }
 
-/** Round, pale-cobalt eyes on the display (its plane: +X normal, +Y up, +Z across, as in marea.ts). */
+/** Round, pale-cobalt eyes on the display (its plane: +X normal, +Y up, +Z across, as in marea.ts). Each part is
+ * tagged `userData.eye` (iris, glint, happy) so a page can animate them; the happy arcs (^ ^) start hidden. */
 function eyes(mesh: THREE.Mesh) {
   const display = new THREE.Group();
   display.position.set(-0.001748549, 0.000016063, -0.000652644);
   display.quaternion.set(0.674767937, -0.211454873, 0.211535150, 0.674705823).normalize();
-  display.userData.dress = true; mesh.add(display);
-  const eye = new THREE.MeshBasicMaterial({ color: palette[2], toneMapped: false }), glint = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+  display.userData.dress = true; display.userData.eyes = true; mesh.add(display);
+  const basic = (color: string, opacity = 1) => new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: true, opacity });
+  const eye = basic(palette[2]), glint = basic('#ffffff'), happy = basic(palette[2], 0);
   for (const side of [-1, 1]) {
     const iris = new THREE.Mesh(new THREE.CircleGeometry(.0078, 32).rotateY(Math.PI / 2), eye); iris.position.set(.0023, 0, side * .022);
     const spark = new THREE.Mesh(new THREE.CircleGeometry(.0022, 16).rotateY(Math.PI / 2), glint); spark.position.set(.0026, .0028, side * .022 - .0024);
-    display.add(iris, spark);
+    const arc = new THREE.Mesh(new THREE.RingGeometry(.0052, .0076, 32, 1, Math.PI * .14, Math.PI * .72).rotateY(Math.PI / 2), happy); arc.position.set(.0024, -.002, side * .022); arc.visible = false;
+    iris.userData.eye = 'iris'; spark.userData.eye = 'glint'; arc.userData.eye = 'happy';
+    for (const part of [iris, spark, arc]) part.userData.rest = part.position.clone();
+    display.add(iris, spark, arc);
   }
 }
