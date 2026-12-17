@@ -354,7 +354,7 @@ input {
 .minimal-portfolio-page:focus { outline: none; }
 
 @media (max-width: 640px) {
-  .ink-writing-preview { left: auto; right: 0; top: -32px; width: 64px; height: 28px; }
+  .ink-writing-preview { left: auto; right: 48px; top: 50%; width: 54px; height: 27px; translate: 0 -50%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
