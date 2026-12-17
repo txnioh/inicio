@@ -172,7 +172,7 @@
 
 @media (max-width: 640px) {
   .robot-shell {
-    padding: 32px 16px 40px;
+    padding: 60px 16px 40px;
   }
 
   .robot-stage { margin-top: 32px; }

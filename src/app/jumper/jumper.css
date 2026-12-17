@@ -6,7 +6,7 @@
 .jumper-page button:hover, .jumper-page button[aria-expanded="true"] { color: #111; }
 .jumper-page button:focus-visible, .jumper-page select:focus-visible, .jumper-page input:focus-visible { outline: 1px solid #111; outline-offset: 4px; }
 .jumper-header { position: fixed; left: 32px; right: 32px; top: 30px; z-index: 2; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-.jumper-header > div { display: flex; gap: 24px; align-items: center; }
+.jumper-header > div { display: flex; gap: 24px; align-items: center; padding-left: 116px; } /* room for Back to Index */
 .jumper-header h1 { font-size: 14px; font-weight: 500; margin: 0; }
 .jumper-models { display: flex; align-items: center; gap: 12px; }
 .jumper-models a { color: #a3a29d; text-decoration: none; }
@@ -49,6 +49,7 @@
 @media (pointer: coarse), (max-width: 700px) {
   .jumper-header { top: 24px; left: 20px; right: 20px; font-size: 13px; }
   .jumper-header h1 { font-size: 13px; }
+  .jumper-header > div { padding-left: 104px; }
   .jumper-controls { bottom: 20px; left: 20px; right: 20px; }
   .jumper-touch { position: fixed; z-index: 2; bottom: 75px; left: 22px; right: 22px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
   .jumper-joystick { height: 74px; width: 74px; display: grid; place-items: center; border: 1px solid #d9d8d080; border-radius: 50%; background: #fdfdfc40; touch-action: none; pointer-events: auto; }

@@ -30,11 +30,9 @@ export default function WatercolourArticle() {
   return <main className="minimal-portfolio-page ink-page" tabIndex={-1}>
     <a className="ink-skip" href="#watercolour-article">Skip to article</a>
     <aside className="ink-sidebar">
-      <RobotHomeLink className="ink-index" />
       <nav className="page-index" aria-label="Article sections"><Contents sections={sections} activeId={activeSection} onNavigate={setActiveSection} /></nav>
     </aside>
     <div className="minimal-portfolio-shell ink-shell">
-      <RobotHomeLink className="ink-mobile-index" />
       <article className="minimal-article ink-article" id="watercolour-article">
         <header>
           <h1 className="ink-title">Painting a photo in watercolour</h1>

@@ -315,7 +315,6 @@ export default function Acuarela() {
       onDrop={drop} data-dragging={dragging || undefined}>
       <div className="minimal-portfolio-shell acuarela-shell">
         <header className="acuarela-header">
-          <a className="minimal-basic-link acuarela-back" href="/">Index</a>
           <h1>Acuarela</h1>
         </header>
 

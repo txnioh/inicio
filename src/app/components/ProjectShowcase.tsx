@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { projects } from '../projects';
 
 export default function ProjectShowcase() {
@@ -21,13 +21,11 @@ export default function ProjectShowcase() {
               <li key={project.title}>
                 <a
                   className="minimal-row-link minimal-reveal-line"
-                  style={{ '--index-row': `index-row-${project.title.toLowerCase().replace(/[^a-z]/g, '')}` } as CSSProperties}
                   href={project.href}
                   target={project.href.startsWith('/') ? undefined : '_blank'}
                   rel="noopener noreferrer"
                 >
-                  <div className="project-name"><h2 className={project.href === '/carrete' ? 'carrete-title' : undefined}>{project.title}</h2>
-                    {project.href === '/carrete' && <span className="project-wip">Work in progress<svg viewBox="0 0 110 9" aria-hidden="true"><path d="M2 6Q38 0 108 4M12 8Q57 3 98 6" /></svg></span>}
+                  <div className="project-name"><h2>{project.title}</h2>
                   </div>
                   <span className="minimal-row-meta" aria-label={`${project.group} project, ${project.date}`}>
                     {project.date.slice(-4)}

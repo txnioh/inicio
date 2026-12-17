@@ -159,7 +159,7 @@ export default function Jumper({ variant = 'jumper', initialSkin }: { variant?: 
 
   return <main className={`minimal-portfolio-page jumper-page${variant === 'skate' ? ' jumper-skate' : ''}`} tabIndex={-1}>
     <div className="jumper-canvas" ref={host} tabIndex={0} aria-label={t.canvas} onPointerDown={() => host.current?.focus({ preventScroll: true })} />
-    <header className="jumper-header"><div><a className="minimal-basic-link" href="/">Index</a><nav className="jumper-models" aria-label={t.section}>{variant === 'jumper' ? <><h1>Jumper</h1><a href="/jumper/ink">{t.calligraphy}</a></> : <><a href="/jumper">Jumper</a><span aria-hidden="true">/</span><h1>{runName}</h1></>}</nav></div><button aria-expanded={settings} aria-controls="jumper-settings" onClick={() => setSettings(value => !value)}>{t.settings}</button></header>
+    <header className="jumper-header"><div><nav className="jumper-models" aria-label={t.section}>{variant === 'jumper' ? <><h1>Jumper</h1><a href="/jumper/ink">{t.calligraphy}</a></> : <><a href="/jumper">Jumper</a><span aria-hidden="true">/</span><h1>{runName}</h1></>}</nav></div><button aria-expanded={settings} aria-controls="jumper-settings" onClick={() => setSettings(value => !value)}>{t.settings}</button></header>
     {!ready ? <div className="jumper-loading" role="status">{error ? <><p>{error}</p><button onClick={() => location.reload()}>{t.retry}</button></> : <>
       <LoadingJumper progress={progress} shell={skins.find(item => item.id === skin)!.shell}/>
       <span className="jumper-loading-label">{stage === 'robot' ? t.loadingRobot : stage === 'run' ? t.loadingRun : t.loading}</span>

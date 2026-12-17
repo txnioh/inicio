@@ -26,7 +26,7 @@
 /* Top bar */
 .ink-bar { position:absolute; z-index:3; top:0; left:0; right:0; height:calc(64*var(--u)); padding:0 calc(28*var(--u)); display:grid; grid-template-columns:1fr auto 1fr; align-items:center; pointer-events:none; }
 .ink-bar>* { pointer-events:auto; }
-.ink-wordmark { display:flex; align-items:baseline; gap:calc(8*var(--u)); font-weight:500; justify-self:start; }
+.ink-wordmark { display:flex; align-items:baseline; gap:calc(8*var(--u)); font-weight:500; justify-self:start; margin-left:calc(104px - 28*var(--u)); } /* room for Back to Index */
 .ink-wordmark span:last-child { color:var(--muted); font:400 calc(13*var(--u)) var(--han); }
 .ink-mark { font:calc(17*var(--u)) var(--han); color:var(--accent); align-self:center; }
 .ink-views { display:flex; padding:calc(3*var(--u)); gap:calc(2*var(--u)); border-radius:calc(99*var(--u)); background:#fbfaf7b3; backdrop-filter:blur(calc(12*var(--u))); -webkit-backdrop-filter:blur(calc(12*var(--u))); box-shadow:inset 0 0 0 calc(1*var(--u)) #0000000d; }
@@ -34,8 +34,6 @@
 .ink-views button:not(:disabled):hover { color:var(--ink); }
 .ink-views button[aria-pressed=true] { background:var(--card); color:var(--ink); box-shadow:0 calc(1*var(--u)) calc(3*var(--u)) #00000014; }
 .ink-bar-end { justify-self:end; display:flex; align-items:center; gap:calc(14*var(--u)); }
-.ink-index { color:var(--muted); transition:color .2s; }
-.ink-index:hover { color:var(--ink); }
 .ink-icon-button { display:grid; place-items:center; width:calc(30*var(--u)); height:calc(30*var(--u)); border-radius:50%; color:var(--muted); transition:color .2s,background .2s; }
 .ink-icon-button:not(:disabled):hover,.ink-icon-button[aria-expanded=true] { color:var(--ink); background:#00000008; }
 
@@ -99,8 +97,9 @@
   .ink-stage { position:relative; inset:auto; grid-row:2; grid-column:1; }
   .ink-bar { position:relative; grid-row:1; grid-column:1; height:52px; padding:0 8px 0 16px; grid-template-columns:auto 1fr auto; gap:8px; background:var(--bg); box-shadow:0 1px 0 #00000008; }
   .ink-views { justify-self:center; }
+  .ink-wordmark { margin-left:104px; }
+  .ink-wordmark span:last-child { display:none; }
   .ink-views button { padding:6px 11px; }
-  .ink-index { display:none; }
   .ink-icon-button { width:40px; height:40px; }
   /* The copy overlay sits in the stage's grid area (both lines given: an absolute item's auto line is the container's edge). */
   .ink-result { grid-row:2 / 3; grid-column:1 / 2; top:10px; bottom:auto; right:12px; width:76px; padding:4px 4px 0; border-radius:8px; }

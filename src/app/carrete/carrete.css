@@ -35,7 +35,7 @@
 .carrete-header > * { pointer-events: auto; }
 .carrete-header-actions { display: flex; align-items: center; gap: 22px; color: #646460; }
 .carrete-header a { color: #646460; }
-.carrete-heading { display: flex; gap: 12px; align-items: baseline; }
+.carrete-heading { display: flex; gap: 12px; align-items: baseline; margin-left: 112px; } /* room for Back to Index */
 .carrete-heading h1 { margin: 0; font-size: 14px; font-weight: 500; }
 .carrete-count { color: var(--carrete-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .carrete-intro { position: absolute; inset: 0; z-index: 2; }
@@ -341,7 +341,7 @@ html[data-carrete-mode-transition]::view-transition-new(carrete-volume) { mix-bl
 }
 @media (max-width: 600px) {
   .carrete-page > .carrete-header { align-items: flex-start; gap: 16px; }
-  .carrete-page > .carrete-header .carrete-heading { flex-direction: column; gap: 3px; max-width: 105px; }
+  .carrete-page > .carrete-header .carrete-heading { flex-direction: column; gap: 3px; max-width: 105px; margin: 28px 0 0 -8px; }
   .carrete-page > .carrete-header .carrete-header-actions { column-gap: 14px; row-gap: 8px; }
   .carrete-library { inset: max(100px, env(safe-area-inset-top)) 16px auto auto; padding: 22px; }
   .carrete-search-summary { top: 105px; font-size: 11px; }

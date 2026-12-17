@@ -205,7 +205,6 @@ export default function Robot() {
     <main className="minimal-portfolio-page robot-page" tabIndex={-1}>
       <div className="minimal-portfolio-shell robot-shell">
         <header className="robot-header">
-          <a className="minimal-basic-link" href="/">Index</a>
           <h1 aria-label="Robot"><PixelText text="robot" unit={3} /></h1>
           <p aria-label={`${animations.length} animaciones en pixel art, a ${FPS} fps`}>
             <PixelText text={`${animations.length} animaciones · ${FPS} fps`} unit={2} />

@@ -32,11 +32,9 @@ export default function InkArticle() {
   return <main className="minimal-portfolio-page ink-page" tabIndex={-1}>
     <a className="ink-skip" href="#ink-article">Skip to article</a>
     <aside className="ink-sidebar">
-      <RobotHomeLink className="ink-index" />
       <nav className="page-index" aria-label="Article sections"><Contents sections={sections} activeId={activeSection} onNavigate={setActiveSection} /></nav>
     </aside>
     <div className="minimal-portfolio-shell ink-shell">
-      <RobotHomeLink className="ink-mobile-index" />
       <article className="minimal-article ink-article" id="ink-article">
         <header>
           <h1 className="ink-title">Making SVG feel like ink</h1>

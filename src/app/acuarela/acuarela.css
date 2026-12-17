@@ -61,7 +61,7 @@
   max-width: 640px;
   height: 100vh;
   height: 100svh;
-  padding: 20px 16px max(16px, env(safe-area-inset-bottom));
+  padding: 56px 16px max(16px, env(safe-area-inset-bottom)); /* under Back to Index */
 }
 
 .acuarela-header {
@@ -460,6 +460,5 @@
 }
 
 @media (display-mode: standalone) {
-  .acuarela-back { display: none; }
-  .acuarela-shell { padding-top: max(16px, env(safe-area-inset-top)); }
+  .acuarela-shell { padding-top: max(56px, calc(env(safe-area-inset-top) + 40px)); }
 }

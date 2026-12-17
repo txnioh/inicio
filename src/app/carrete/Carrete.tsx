@@ -197,7 +197,6 @@ export default function Carrete() {
         <button className="minimal-basic-link carrete-text-button" popoverTarget="carrete-search" aria-haspopup="dialog">Search</button>
         <button className="minimal-basic-link carrete-text-button" popoverTarget="carrete-library" aria-haspopup="dialog">{source === 'personal' ? 'Photo library' : 'Your photos'}</button>
         {canConfigure && <button className="minimal-basic-link carrete-text-button" popoverTarget="carrete-settings" aria-haspopup="dialog">Settings</button>}
-        <a className="minimal-basic-link" href="/">Back home</a>
       </nav>
     </header>
 

@@ -1,15 +1,20 @@
-import { lazy, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { sweepFrom, sweepPage } from './liquid-glass/glass-sweep';
+import { preloadRoute, routeOf } from './routes';
 
-const loadArticle = () => import('./writing/InkArticle');
-const LazyArticle = lazy(loadArticle);
-const loadCarrete = () => import('./carrete/Carrete');
-const LazyCarrete = lazy(loadCarrete);
 const pathname = (url: URL) => url.pathname.replace(/\/+$/, '') || '/';
+/** The arrival plays once, also under StrictMode's second effect run. */
+let arrival = false;
+const middle = () => ({ at: { x: innerWidth / 2, y: innerHeight / 2 }, from: 'center' as const });
 
+// Every page turns behind the liquid-glass wave (glass-sweep): on arrival at the site, on a
+// pressed link (the ring opens from the link) and on back/forward (from the middle). Where the
+// wave cannot play (reduced motion, no WebGL2 or view transitions, a hidden tab) the page just
+// changes. Its code is loaded first, so the wave never uncovers a loading screen.
 export default function usePageNavigation() {
-  const [page, setPage] = useState<{ path: string; Article: ComponentType; Carrete: ComponentType; arrived: boolean }>(() => ({
-    path: pathname(new URL(location.href)), Article: LazyArticle, Carrete: LazyCarrete, arrived: false,
+  const [page, setPage] = useState<{ path: string; arrived: boolean }>(() => ({
+    path: pathname(new URL(location.href)), arrived: false,
   }));
   const currentPath = useRef(page.path);
 
@@ -18,48 +23,38 @@ export default function usePageNavigation() {
     const previousRestoration = history.scrollRestoration;
     history.scrollRestoration = 'manual';
     let request = 0;
-    let running: ViewTransition | undefined;
 
-    async function navigate(url: URL, fromHistory = false) {
+    // The arrival: index.html keeps the page covered (html[data-entering]) until the wave uncovers it.
+    const root = document.documentElement;
+    if (root.dataset.entering !== undefined && !arrival) {
+      arrival = true;
+      const uncover = () => { delete root.dataset.entering; };
+      const work = Promise.all([document.fonts?.ready, preloadRoute(currentPath.current)]);
+      if (!sweepPage({ ...middle(), work, change: uncover })) uncover();
+      void work.catch(uncover);
+    }
+
+    function navigate(url: URL, fromHistory = false, link?: Element) {
       const nextPath = pathname(url);
       const navigation = ++request;
       scrollPositions.set(currentPath.current, scrollY);
-      let Article: ComponentType = LazyArticle;
-      let Carrete: ComponentType = LazyCarrete;
-      try {
-        // Load before taking the snapshot so the transition never captures a loading screen.
-        if (nextPath === '/writing/ink') Article = (await loadArticle()).default;
-        if (nextPath === '/carrete') Carrete = (await loadCarrete()).default;
-      } catch {
-        location.assign(url.href);
-        return;
-      }
-      if (navigation !== request) return;
-      running?.skipTransition();
       const update = () => {
         if (navigation !== request) return;
         if (!fromHistory) history.pushState(null, '', url);
         currentPath.current = nextPath;
-        flushSync(() => setPage({ path: nextPath, Article, Carrete, arrived: true }));
+        flushSync(() => setPage({ path: nextPath, arrived: true }));
         const target = url.hash && document.getElementById(decodeURIComponent(url.hash.slice(1)));
         if (target) target.scrollIntoView({ behavior: 'instant' });
         else window.scrollTo({ top: nextPath === '/' || fromHistory ? scrollPositions.get(nextPath) ?? 0 : 0, behavior: 'instant' });
         document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true });
       };
-      if (!document.startViewTransition
-        || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        update();
-        return;
-      }
-      document.documentElement.dataset.pageTransition = 'true';
-      const transition = document.startViewTransition(update);
-      running = transition;
-      void transition.finished.catch(() => {}).finally(() => {
-        if (running === transition) {
-          delete document.documentElement.dataset.pageTransition;
-          running = undefined;
-        }
+      const load = preloadRoute(nextPath).catch((error) => {
+        if (navigation === request) location.assign(url.href);
+        throw error;
       });
+      const from = link?.isConnected ? { ...sweepFrom(link, 'center'), under: null } : middle();
+      if (sweepPage({ ...from, work: load, change: update })) return;
+      void load.then(update, () => {});
     }
 
     function onClick(event: MouseEvent) {
@@ -67,9 +62,9 @@ export default function usePageNavigation() {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
       const url = new URL(link.href);
-      if (url.origin !== location.origin || !['/', '/writing/ink', '/carrete'].includes(pathname(url)) || pathname(url) === currentPath.current) return;
+      if (url.origin !== location.origin || !routeOf(pathname(url)) || pathname(url) === currentPath.current) return;
       event.preventDefault();
-      void navigate(url);
+      navigate(url, false, link);
     }
 
     function onPopState() {
@@ -80,15 +75,13 @@ export default function usePageNavigation() {
         else window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
-      void navigate(url, true);
+      navigate(url, true);
     }
 
     document.addEventListener('click', onClick);
     window.addEventListener('popstate', onPopState);
     return () => {
       request++;
-      running?.skipTransition();
-      delete document.documentElement.dataset.pageTransition;
       history.scrollRestoration = previousRestoration;
       document.removeEventListener('click', onClick);
       window.removeEventListener('popstate', onPopState);

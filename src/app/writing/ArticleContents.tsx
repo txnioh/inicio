@@ -12,7 +12,7 @@ export function Contents({ sections, activeId, onNavigate }: { sections: Section
       <FooterRobotMark draggable={false} />
     </span>
     <ul>{sections.map(([id, title], index) => <li key={id}>
-      <a href={`#${id}`} style={{ '--index-row': `index-row-${index}` } as CSSProperties}
+      <a href={`#${id}`}
         aria-current={activeId === id ? 'location' : undefined} onClick={() => onNavigate(id)}>{title}</a>
     </li>)}</ul>
   </div>;

@@ -26,6 +26,15 @@
     <meta name="twitter:image" content="https://txnio.com/social-preview.webp?v=ink-circle-3" />
     <meta name="twitter:image:alt" content="An open black ink circle drawn in layered strokes beside Antonio J. Gonzalez’s name." />
     <title>Antonio J. Gonzalez</title>
+    <style>html[data-entering] #root { visibility: hidden; }</style>
+    <script>
+      // The site arrives behind the liquid-glass wave (usePageNavigation): keep the page covered
+      // until the wave uncovers it, only where the wave can play, and never for more than 4 s.
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && !document.hidden) {
+        document.documentElement.dataset.entering = '';
+        setTimeout(function () { delete document.documentElement.dataset.entering; }, 4000);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

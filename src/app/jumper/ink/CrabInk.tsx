@@ -106,7 +106,6 @@ export default function CrabInk() {
       <nav className="ink-views" aria-label="Camera view">{views.map(([id,label])=><button key={id} aria-pressed={view===id} onClick={()=>{setView(id);engine.current?.view(id);}} disabled={!stats.ready}>{label}</button>)}</nav>
       <div className="ink-bar-end">
         <button className="ink-icon-button" aria-expanded={settingsOpen} aria-controls="ink-settings-panel" onClick={()=>setSettingsOpen(open=>!open)} aria-label="Brush settings" title="Settings"><Icon name={settingsOpen?'close':'sliders'}/></button>
-        <a href="/" className="ink-index">Index</a>
       </div>
     </header>
 

@@ -296,7 +296,6 @@ export default function Trenes() {
     <main className="minimal-portfolio-page trenes-page" tabIndex={-1} style={cursors as CSSProperties}>
       <div className="minimal-portfolio-shell trenes-shell">
         <header className="trenes-header">
-          <a className="minimal-basic-link minimal-reveal-line" href="/">Index</a>
           <h1 className="minimal-reveal-line">Trains</h1>
           <p className="minimal-reveal-line">Departures from an imaginary eight-platform station, in pixel art.</p>
         </header>

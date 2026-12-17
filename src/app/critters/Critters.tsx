@@ -27,7 +27,6 @@ export default function Critters() {
     <main className="minimal-portfolio-page critters-page">
       <div className="minimal-portfolio-shell critters-shell">
         <header className="critters-header">
-          <a className="minimal-basic-link" href="/">Index</a>
           <h1>Critters</h1>
           <p>
             After the text-drawn cast of{' '}

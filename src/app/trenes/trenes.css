@@ -84,11 +84,6 @@ html[data-trenes-scheme='dark'] .minimal-portfolio-page.trenes-page {
 /* Arrival, in order: header lines, the plan (which then builds itself in
    pixels), the cards, the controls. Boxes move smoothly; the pixel feel
    comes from what happens inside them. */
-.trenes-header .minimal-reveal-line:nth-child(2) { --reveal-delay: 60ms; }
-.trenes-header .minimal-reveal-line:nth-child(3) { --reveal-delay: 120ms; }
-.trenes-clock.minimal-reveal-line { --reveal-delay: 160ms; }
-.trenes-controls.minimal-reveal-line { --reveal-delay: 900ms; }
-.trenes-hint.minimal-reveal-line { --reveal-delay: 1000ms; }
 
 .trenes-enter {
   animation: trenes-stage-in 700ms 120ms cubic-bezier(.16, 1, .3, 1) backwards;
@@ -440,7 +435,7 @@ html[data-trenes-scheme='dark'] .minimal-portfolio-page.trenes-page {
 /* On phones the board turns into rows: time, where to, and the track. */
 @media (max-width: 640px) {
   .trenes-shell {
-    padding: 32px 16px 40px;
+    padding: 60px 16px 40px;
   }
 
   .trenes-stage {
