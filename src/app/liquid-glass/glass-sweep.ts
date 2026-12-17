@@ -157,14 +157,6 @@ export type SweepWave = Partial<Omit<WaveStyle, 'type' | 'palette' | 'cornerRadi
 
 export const SWEEP = {
   look: 'wave' as SweepLook,
-  /**
-   * (inicio) Whether the wave draws the new page from a picture of its own behind the front.
-   * That picture is drawn from the DOM, which has no WebGL canvases, videos or uncaptured images:
-   * off, the browser's own pictures of both pages show through and the wave only adds its colour.
-   */
-  pictures: true,
-  /** (inicio) How far behind the wave's front the old page is cut away, in the wave's points (its own: COVER_ZONE). */
-  cut: COVER_ZONE,
   wave: {} as SweepWave,
   letGo: 240,
   from: 'top' as SweepFrom,
@@ -770,7 +762,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
 
   /** What is still ahead of the wave, as a polygon of the screen (moved by dx, dy for a layer that is not at its corner): the screen, with a hole a little behind the front. */
   const ahead = (dx = 0, dy = 0) => {
-    const l = front.radius - S.cut
+    const l = front.radius - COVER_ZONE
     if (l <= 0) return 'none'
     const points: string[] = []
     const add = (x: number, y: number) => points.push(`${(x - dx).toFixed(1)}px ${(y - dy).toFixed(1)}px`)
@@ -867,7 +859,7 @@ function turnBehindWave({ point, keep, under, span, above, work, change, S, from
       late = !(await Promise.race([changed.then(() => true, () => true), wait(FREEZE).then(() => false)]))
       // The new page is there, under the browser's picture of the old one: its own picture is taken now.
       if (!late) {
-        two = S.pictures && take(1, 'revealed')
+        two = take(1, 'revealed')
         unname(unnamed)
       }
     })
