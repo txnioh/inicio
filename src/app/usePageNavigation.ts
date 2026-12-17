@@ -4,15 +4,35 @@ import { sweepFrom, sweepPage } from './liquid-glass/glass-sweep';
 import { preloadRoute, routeOf } from './routes';
 
 const pathname = (url: URL) => url.pathname.replace(/\/+$/, '') || '/';
+/** Resolves once no loading screen is left (React shows a page that was loading up to 300 ms after its code is there). */
+const pageShown = () => new Promise<void>((done) => {
+  const end = performance.now() + 2500;
+  const check = () => (!document.querySelector('[data-route-loading]') || performance.now() > end ? done() : requestAnimationFrame(check));
+  check();
+});
+
 /** The arrival plays once, also under StrictMode's second effect run. */
 let arrival = false;
 const middle = () => ({ at: { x: innerWidth / 2, y: innerHeight / 2 }, from: 'center' as const });
 /**
- * One ring and nothing else: no colour left on the screen's edges (a second halo) and no
- * hairline, and nothing left lingering after them, so the turn is over in about 2.3 s instead of
- * 4.2 s (a link pressed while a wave is still playing changes the page without one).
+ * One ring of colour and nothing else, over the browser's own pictures of the two pages:
+ * - it leaves at once (no run-up, which drew a small first circle where it was pressed);
+ * - the new page shows right behind the ring: the old one is cut 12 points behind its front and
+ *   the colour trails 40 points, not 60 and 180 (the page came in later, behind a second circle);
+ * - no colour left on the screen's edges (a second halo), no hairline, nothing lingering after them;
+ * - no pull, lens, split or blur, and no picture of the new page: each of those makes the wave
+ *   paint a picture of the page drawn from the DOM, which has no WebGL, video or Carrete's lens,
+ *   so those pages went white under it.
  */
-const tune = { wave: { rimStrength: 0, rimFade: 0, hairlineOpacity: 0, hairlineLinger: 0, hairlineFade: 0, particleLife: 1.6 } };
+const tune = {
+  pictures: false,
+  cut: 12,
+  wave: {
+    anticipation: 0, lead: 70, tail: 40,
+    rimStrength: 0, rimFade: 0, hairlineOpacity: 0, hairlineLinger: 0, hairlineFade: 0, particleLife: 1.6,
+    pull: 0, inhale: 0, amplitude: 0, swell: 0, aberration: 0, blur: 0,
+  },
+};
 
 // Every page turns behind the liquid-glass wave (glass-sweep): on arrival at the site, on a
 // pressed link (the ring opens from the link) and on back/forward (from the middle). Where the
@@ -35,7 +55,7 @@ export default function usePageNavigation() {
     if (root.dataset.entering !== undefined && !arrival) {
       arrival = true;
       const uncover = () => { delete root.dataset.entering; };
-      const work = Promise.all([document.fonts?.ready, preloadRoute(currentPath.current)]);
+      const work = Promise.all([document.fonts?.ready, preloadRoute(currentPath.current)]).then(pageShown);
       if (!sweepPage({ ...middle(), tune, work, change: uncover })) uncover();
       void work.catch(uncover);
     }
@@ -87,11 +107,26 @@ export default function usePageNavigation() {
       navigate(url, true);
     }
 
+    // A page's code starts loading as soon as its link is pointed at, touched or focused, so the
+    // wave leaves the moment the link is pressed instead of waiting on the download.
+    function onIntent(event: Event) {
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (!link) return;
+      const url = new URL(link.href, location.href);
+      if (url.origin === location.origin && routeOf(pathname(url))) void preloadRoute(pathname(url)).catch(() => {});
+    }
+
+    document.addEventListener('pointerover', onIntent, { passive: true });
+    document.addEventListener('touchstart', onIntent, { passive: true });
+    document.addEventListener('focusin', onIntent);
     document.addEventListener('click', onClick);
     window.addEventListener('popstate', onPopState);
     return () => {
       request++;
       history.scrollRestoration = previousRestoration;
+      document.removeEventListener('pointerover', onIntent);
+      document.removeEventListener('touchstart', onIntent);
+      document.removeEventListener('focusin', onIntent);
       document.removeEventListener('click', onClick);
       window.removeEventListener('popstate', onPopState);
     };

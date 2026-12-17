@@ -52,11 +52,16 @@ export async function preloadRoute(path: string) {
   loaded.set(name, (await loaders[name]()).default);
 }
 
-/** The component of a page: the loaded one once `preloadRoute` has run, a lazy one before. */
+/**
+ * The component of a page: the loaded one once `preloadRoute` has run, a lazy one before. A page
+ * first shown through its lazy one keeps it (it renders at once once loaded): changing the
+ * component would mount the page a second time.
+ */
 export function pageView(name: PageName): Page {
+  let view = lazies.get(name);
+  if (view) return view;
   const ready = loaded.get(name);
   if (ready) return ready;
-  let view = lazies.get(name);
   if (!view) lazies.set(name, (view = lazy(loaders[name])));
   return view;
 }

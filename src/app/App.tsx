@@ -17,8 +17,9 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
   );
 }
 
-const loading = (label: string) => <main className="minimal-portfolio-page" aria-label={label} />;
-const loadingArticle = <main className="minimal-portfolio-page"><div className="minimal-portfolio-shell" role="status">Loading article…</div></main>;
+// (data-route-loading: the arrival waits for the page itself before the wave uncovers it.)
+const loading = (label: string) => <main className="minimal-portfolio-page" aria-label={label} data-route-loading="" />;
+const loadingArticle = <main className="minimal-portfolio-page" data-route-loading=""><div className="minimal-portfolio-shell" role="status">Loading article…</div></main>;
 
 export default function App() {
   const { path, arrived } = usePageNavigation();
@@ -29,7 +30,7 @@ export default function App() {
 function renderPage(path: string) {
   if (path === '/jumper/ink') { const CrabInk = pageView('crabInk'); return <Suspense fallback={loading('Cargando el taller de tinta')}><CrabInk /></Suspense>; }
   if (path === '/jumper' || path === '/jumper/marea' || path === '/jumper/qinghua' || path === '/jumper/skate') { const Jumper = pageView('jumper'); return <Suspense fallback={loading('Loading Jumper')}><Jumper key={path} variant={path === '/jumper/skate' ? 'skate' : 'jumper'} initialSkin={path === '/jumper/marea' ? 'marea' : path === '/jumper/qinghua' ? 'qinghua' : undefined} /></Suspense>; }
-  if (path === '/neural') { const Neural = pageView('neural'); return <Suspense fallback={<main style={{ position: 'fixed', inset: 0, background: '#000' }} aria-label="Cargando la red neuronal" />}><Neural /></Suspense>; }
+  if (path === '/neural') { const Neural = pageView('neural'); return <Suspense fallback={<main style={{ position: 'fixed', inset: 0, background: '#000' }} aria-label="Cargando la red neuronal" data-route-loading="" />}><Neural /></Suspense>; }
   if (path === '/acuarela') { const Acuarela = pageView('acuarela'); return <Suspense fallback={loading('Loading Acuarela')}><Acuarela /></Suspense>; }
   if (path === '/critters') { const Critters = pageView('critters'); return <Suspense fallback={loading('Loading critters')}><Critters /></Suspense>; }
   if (path === '/robot') { const Robot = pageView('robot'); return <Suspense fallback={loading('Cargando el robot')}><Robot /></Suspense>; }
