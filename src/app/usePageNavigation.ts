@@ -7,6 +7,12 @@ const pathname = (url: URL) => url.pathname.replace(/\/+$/, '') || '/';
 /** The arrival plays once, also under StrictMode's second effect run. */
 let arrival = false;
 const middle = () => ({ at: { x: innerWidth / 2, y: innerHeight / 2 }, from: 'center' as const });
+/**
+ * One ring and nothing else: no colour left on the screen's edges (a second halo) and no
+ * hairline, and nothing left lingering after them, so the turn is over in about 2.3 s instead of
+ * 4.2 s (a link pressed while a wave is still playing changes the page without one).
+ */
+const tune = { wave: { rimStrength: 0, rimFade: 0, hairlineOpacity: 0, hairlineLinger: 0, hairlineFade: 0, particleLife: 1.6 } };
 
 // Every page turns behind the liquid-glass wave (glass-sweep): on arrival at the site, on a
 // pressed link (the ring opens from the link) and on back/forward (from the middle). Where the
@@ -30,11 +36,11 @@ export default function usePageNavigation() {
       arrival = true;
       const uncover = () => { delete root.dataset.entering; };
       const work = Promise.all([document.fonts?.ready, preloadRoute(currentPath.current)]);
-      if (!sweepPage({ ...middle(), work, change: uncover })) uncover();
+      if (!sweepPage({ ...middle(), tune, work, change: uncover })) uncover();
       void work.catch(uncover);
     }
 
-    function navigate(url: URL, fromHistory = false, link?: Element) {
+    function navigate(url: URL, fromHistory = false, link?: Element, point?: { x: number; y: number }) {
       const nextPath = pathname(url);
       const navigation = ++request;
       scrollPositions.set(currentPath.current, scrollY);
@@ -52,8 +58,10 @@ export default function usePageNavigation() {
         if (navigation === request) location.assign(url.href);
         throw error;
       });
-      const from = link?.isConnected ? { ...sweepFrom(link, 'center'), under: null } : middle();
-      if (sweepPage({ ...from, work: load, change: update })) return;
+      // The ring opens where the link was clicked (its middle for a keyboard press).
+      // The link stays in the page's picture (keep, under: none), so the ring crosses it like the rest.
+      const from = link?.isConnected ? { ...sweepFrom(link, 'center'), keep: undefined, under: null, ...(point && { at: point }) } : middle();
+      if (sweepPage({ ...from, tune, work: load, change: update })) return;
       void load.then(update, () => {});
     }
 
@@ -64,7 +72,8 @@ export default function usePageNavigation() {
       const url = new URL(link.href);
       if (url.origin !== location.origin || !routeOf(pathname(url)) || pathname(url) === currentPath.current) return;
       event.preventDefault();
-      navigate(url, false, link);
+      // (detail 0: a keyboard press, which has no pointer position.)
+      navigate(url, false, link, event.detail > 0 ? { x: event.clientX, y: event.clientY } : undefined);
     }
 
     function onPopState() {
