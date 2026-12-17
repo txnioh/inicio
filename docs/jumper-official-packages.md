@@ -1,6 +1,6 @@
 # Jumper in the official simulator
 
-Marea, Qinghua and the two downhill runs as packages for KingKong's toolkit
+Marea, Qinghua, the two downhill runs and the ink studio as packages for KingKong's toolkit
 ([jumper-design](https://github.com/KingKongRobotics/jumper-design), protocol
 v0.6), which the [BE UNLIMITED simulator](https://beunlimited.me/en/simulator)
 loads under *Appearance / Scene → Load mine*:
@@ -11,8 +11,9 @@ loads under *Appearance / Scene → Load mine*:
 | `qinghua-v1.skin` | `kk-skin-package/3` | Qinghua (青花): Jumper as Ming blue-and-white porcelain, a lid knob and pale-cobalt eyes, porcelain limbs |
 | `jumper-street-run.map` | `kk-scene-package/2` | *Calle*: the obstacle street, skateboard, Marea as default robot |
 | `jumper-coast-road.map` | `kk-scene-package/2` | *Costa*: the coast road, longboard, Marea as default robot |
+| `jumper-ink-studio.map` | `kk-scene-package/2` | The ink studio at crab scale: 米字格 sheet with 永, the four treasures, Qinghua as default robot |
 
-All four pass jumper-design's `verify-package` against the trusted `jumper`
+All five pass jumper-design's `verify-package` against the trusted `jumper`
 profile, with MuJoCo loading. The maps also pass its default-robot composition
 and spawn-support audit. Those checks cover package integrity and model
 loading. They do not establish visual fidelity in the website renderer,
@@ -105,6 +106,31 @@ The site's own runs are unchanged where the board rides. They gain the level
 tops above their start ramps. On the coast, the road boxes on either side of
 the ramp edge no longer overlap it, and the grade has no blend there.
 
+## The ink studio
+
+The official simulator has no ink, no brush physics and no code of ours, so
+the studio cannot copy strokes there. `build_studio.py` makes it a scene
+instead, about eight times real size so Jumper walks on the scholar's desk:
+
+- A 3 m sheet of xuan paper on a felt mat, with a 米字格 grid (solid border,
+  dashed cross and diagonals) and 永 in ink. 永 follows the model strokes of
+  `brush.ts` `example('yong')`, swept with a width that follows the pressure.
+  It is not a copy painted by the simulated brush.
+- A 白文 seal in the lower-left cell, with a small 永 cut into it.
+- Around the paper: two zitan paper weights (5 cm high, to step over), the duan
+  ink stone with its pool and ink stick, the five-peak celadon brush rest with a
+  brush across it, the blue-and-white brush pot with three spare brushes, and
+  the seal set.
+- A loose brush (free body, 0.55 kg) beside the start, for Jumper to push.
+
+Paper, grid, ink and seal are flat display-only meshes on the collision plane.
+The weights, ink stone, brush rest (stepped hidden boxes under its
+silhouette), brush pot and seal set collide. Jumper starts at (-2.7, 0) facing
+the paper. `verify-package` (trusted profile, MuJoCo) and `compose_default`
+with Qinghua pass, with no severe spawn contacts. Neither walking nor pushing
+the brush has been tested in either simulator. The thumbnail is a native
+MuJoCo render, not from the website renderer.
+
 ## Scenery
 
 `extract-runs.ts` takes every mesh the site draws, in world coordinates. The
@@ -129,4 +155,5 @@ python qinghua_shell.py JUMPER_DESIGN QINGHUA_SHELL
 python qinghua_assemble.py JUMPER_DESIGN QINGHUA_SHELL QINGHUA_SIM
 python scripts/shellflow.py export-skin --simulation QINGHUA_SIM --profile robots/jumper/profile.json --id qinghua-v1 --title Qinghua --version 1.0.0 --author txnio --license Apache-2.0 --preview PREVIEW.png --output qinghua-v1.skin
 python scripts/shellflow.py verify-package qinghua-v1.skin --profile robots/jumper/profile.json --mujoco
+python build_studio.py JUMPER_DESIGN qinghua-v1.skin OUT_DIR
 ```

@@ -28,6 +28,24 @@
         "--strictPort"
       ],
       "port": 5191
+    },
+    {
+      "name": "weave-backend",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/txnio/Development/weave-playground/backend && NODE_ENV=development npx tsx --env-file=.env src/server.ts"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "weave-frontend",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd /Users/txnio/Development/weave-playground/frontend && npx next dev --webpack -p 3030"
+      ],
+      "port": 3030
     }
   ]
 }
