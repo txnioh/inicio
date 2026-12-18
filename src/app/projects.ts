@@ -1,13 +1,17 @@
 export const projects = [
-  { title: 'Acuarela', group: 'lab', date: '2026', href: '/acuarela' },
-  { title: 'Carrete', group: 'lab', date: '2026', href: '/carrete' },
-  { title: 'Jumper', group: 'lab', date: '2026', href: '/jumper' },
-  { title: 'Neural', group: 'lab', date: '2026', href: '/neural' },
-  { title: 'Critters', group: 'lab', date: '2026', href: '/critters' },
-  { title: 'Robot', group: 'lab', date: '2026', href: '/robot' },
-  { title: 'Trains', group: 'lab', date: '2026', href: '/trains' },
-  { title: 'txniOS', group: 'apps', date: '2024', href: 'https://os.txnio.com' },
-  { title: 'Tresdé', group: 'apps', date: '2026', href: 'https://tresde.txnio.com' },
-  { title: 'VGPU Lab', group: 'lab', date: '2026', href: 'https://vgpulab.txnio.com' },
-  { title: 'Varita', group: 'lab', date: '2026', href: 'https://varita.txnio.com' },
-] as const;
+  { group: 'Apps', items: [
+    { title: 'Tresdé', about: 'scroll-driven 3D scenes', year: 2026, href: 'https://tresde.txnio.com', picture: 'tresde' },
+    { title: 'txniOS', about: 'a Mac in the browser', year: 2024, href: 'https://os.txnio.com', picture: 'txnios' },
+  ] },
+  { group: 'Lab', items: [
+    { title: 'Acuarela', about: 'photos in watercolour', year: 2026, href: '/acuarela', picture: 'acuarela' },
+    { title: 'Carrete', about: 'endless photographs', year: 2026, href: '/carrete', picture: 'carrete' },
+    { title: 'Jumper', about: 'a walking robot', year: 2026, href: '/jumper', picture: 'jumper' },
+    { title: 'Neural', about: 'neural networks in pixels', year: 2026, href: '/neural', picture: 'neural' },
+    { title: 'VGPU Lab', about: 'shader studies', year: 2026, href: 'https://vgpulab.txnio.com', picture: 'vgpulab' },
+    { title: 'Varita', about: 'your phone as a wand', year: 2026, href: 'https://varita.txnio.com', picture: 'varita' },
+    { title: 'Critters', about: 'drawn with text', year: 2026, href: '/critters', picture: 'critters' },
+    { title: 'Trains', about: 'a pixel-art station', year: 2026, href: '/trains', picture: 'trains' },
+    { title: 'Robot', about: 'a robot and its moods', year: 2026, href: '/robot', picture: 'robot' },
+  ] },
+];

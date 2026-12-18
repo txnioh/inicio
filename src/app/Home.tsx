@@ -1,87 +1,60 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
+import { IndexRow, IndexSection } from './components/IndexSection';
 import InkWritingLink from './components/InkWritingLink';
 import LocalTime from './components/LocalTime';
-import ProjectShowcase from './components/ProjectShowcase';
+import Loupe from './components/Loupe';
 import RobotWardrobe from './components/RobotWardrobe';
 import { VinylPlayer } from './components/VinylPlayer';
+import { projects } from './projects';
 
-function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <a className="minimal-basic-link" href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
-  );
-}
+/** The contact sheet: frames of Carrete, left to right. */
+const frames = ['DYcOiLDgj1H-01', 'C-m0owIt5PF-02', 'DYcOiLDgj1H-12', 'BnZuS4HnMW7-01', 'DYcOiLDgj1H-05', 'CDHH-ijHGdi-02', 'Bs3SsFCnHVC-01', 'DTV2Pz_gr_y-02', 'BxA4IlLHUk8-02', 'C-m0owIt5PF-04', 'CHIz71pnDfE-02']
+  .map(id => `/carrete/instagram/${id}-lite.webp`);
 
 export default function Home() {
   useEffect(() => { document.title = 'Antonio J. Gonzalez'; }, []);
   return (
-    <main className="minimal-portfolio-page" tabIndex={-1}>
-      <div className="minimal-portfolio-shell">
-        <div className="minimal-homepage">
-          <article className="minimal-article">
-            <header>
-              <h1>Antonio J. Gonzalez</h1>
-            </header>
+    <main className="minimal-portfolio-page index-page" tabIndex={-1}>
+      <header>
+        <h1>Antonio J. Gonzalez</h1>
+        <p>I build software for the web, with a soft spot for thoughtful interfaces and small interactions.</p>
+      </header>
 
-            <VinylPlayer />
+      <IndexSection title="Work">
+        <IndexRow title="NTT DATA" about="fullstack" />
+        <IndexRow title="Cemosa" about="fullstack" />
+      </IndexSection>
 
-            <div className="minimal-home-intro">
-              <p>
-                I build software for the web, with a soft spot for thoughtful interfaces
-                and small interactions.
-              </p>
+      <IndexSection title="Projects" className="index-section-projects">
+        <IndexRow title="All projects" about="apps and experiments" meta={projects.flatMap(({ items }) => items).length} href="/projects" />
+      </IndexSection>
 
-              <p>
-                Previously, fullstack at{' '}
-                <span className="minimal-inline-label minimal-company-label">
-                  <img className="minimal-ntt-logo" src="/logos/ntt-data-48.webp" width="16" height="16" alt="" />
-                  ntt data
-                </span> and{' '}
-                <span className="minimal-inline-label minimal-company-label">
-                  <img src="/logos/cemosa-48.webp" width="16" height="16" alt="" />
-                  cemosa
-                </span>.
-              </p>
+      <IndexSection title="Writing">
+        <IndexRow title="Painting a photo in watercolour" meta="Sep 2026" href="/writing/watercolour" />
+        <InkWritingLink />
+      </IndexSection>
 
-              <p>
-                Away from the screen, I take <a className="minimal-basic-link" href="/carrete">photographs</a>.
-              </p>
-              <nav className="minimal-contact-links" aria-label="Contact">
-                <a className="minimal-basic-link" href="mailto:txniodev@gmail.com">Email</a>
-                <ExternalLink href="https://github.com/txnioh">GitHub</ExternalLink>
-                <ExternalLink href="https://www.linkedin.com/in/txnio/">LinkedIn</ExternalLink>
-              </nav>
-            </div>
-          </article>
+      <IndexSection title="Photos">
+        <li>
+          <Loupe>
+            <a className="contact-sheet" href="/carrete" aria-label="Carrete, photographs">
+              {frames.map(src => <img key={src} src={src} data-loupe={src} alt="" draggable={false} decoding="async" fetchPriority="low" />)}
+            </a>
+          </Loupe>
+        </li>
+      </IndexSection>
 
-          <section className="minimal-section" aria-labelledby="projects-title">
-            <ProjectShowcase />
-          </section>
+      <IndexSection title="Elsewhere" className="index-section-elsewhere">
+        <IndexRow title="GitHub" about="@txnioh" href="https://github.com/txnioh" />
+        <IndexRow title="LinkedIn" about="in/txnio" href="https://www.linkedin.com/in/txnio/" />
+        <IndexRow title="Email" about="txniodev@gmail.com" href="mailto:txniodev@gmail.com" />
+      </IndexSection>
 
-          <section className="minimal-section" aria-labelledby="writing-title">
-            <div className="minimal-project-list">
-              <h3 id="writing-title">Writing</h3>
-              <ul><li><ul>
-                <li>
-                  <a className="minimal-row-link" href="/writing/watercolour">
-                    <h2>Painting a photo in watercolour</h2>
-                    <span className="minimal-row-meta"><span>2026</span><span aria-hidden="true">/</span><span>Read</span></span>
-                  </a>
-                </li>
-                <li><InkWritingLink /></li>
-              </ul></li></ul>
-            </div>
-          </section>
+      <IndexSection title="Playing"><li><VinylPlayer /></li></IndexSection>
 
-          <footer className="minimal-footer">
-            <div className="minimal-footer-row">
-              <p><LocalTime /> in Madrid, Spain</p>
-              <RobotWardrobe />
-            </div>
-          </footer>
-        </div>
-      </div>
+      <footer className="minimal-footer">
+        <div className="minimal-footer-row"><p><LocalTime /> in Madrid, Spain</p><RobotWardrobe /></div>
+      </footer>
     </main>
   );
 }

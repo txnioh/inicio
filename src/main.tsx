@@ -3,7 +3,9 @@ import { flushSync } from 'react-dom';
 import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { LazyMotion } from 'framer-motion';
 import { GlobalAudioPlayerProvider } from './app/components/GlobalAudioPlayer';
+import TabBar from './app/components/TabBar';
 import { notFound, pageAt } from './app/pages';
+import { warmGlass } from './app/warmGlass';
 import { wave } from './app/wave';
 import './app/globals.css';
 
@@ -18,6 +20,7 @@ function show(url: string, page: ReactElement) {
       <LazyMotion features={loadMotionFeatures} strict>
         <GlobalAudioPlayerProvider>
           <Fragment key={url}>{page}</Fragment>
+          <TabBar path={new URL(url).pathname} />
         </GlobalAudioPlayerProvider>
       </LazyMotion>
     </StrictMode>
@@ -31,11 +34,18 @@ function show(url: string, page: ReactElement) {
 
 const middle = () => ({ x: innerWidth / 2, y: innerHeight / 2 });
 
-// The site arrives behind a wave: index.html keeps it covered until then.
-void wave(middle(), (pageAt(location.href) ?? notFound)(), (page) => {
-  delete document.documentElement.dataset.arriving;
-  show(location.href, page);
-});
+// The site arrives behind a wave: index.html keeps it covered until then. The page is made ready
+// under that cover, so the wave has only to uncover it; what comes next is made ready once it has crossed.
+void (pageAt(location.href) ?? notFound)()
+  .then(page => show(location.href, page))
+  .then(() => wave(middle(), Promise.resolve(), () => { delete document.documentElement.dataset.arriving; }))
+  .then(() => document.activeViewTransition?.finished)
+  .then(() => {
+    // (The wave's last light is on the edges of the page for three seconds more.)
+    setTimeout(warmGlass, 3000);
+    return pageAt(new URL('/projects', location.href).href)?.();
+  })
+  .catch(() => {});
 
 // So does every page after it: links, back and forward, and navigations from code. The browser
 // keeps the history, scroll and focus; where it has no Navigation API, pages load as usual.
