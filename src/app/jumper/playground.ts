@@ -111,7 +111,7 @@ export class Playground {
     this.onStats = onStats;
     this.robot = new RobotController(this.abort.signal);
     // Antialias the scene's render target; canvas MSAA cannot filter that image.
-    this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false });
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;

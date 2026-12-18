@@ -57,7 +57,6 @@ export default function Neural() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const oldTitle = document.title;
     document.title = 'Neural — Pixel playground';
     setError('');
     Promise.all(['/neural/training.json', '/neural/model.json'].map(async url => {
@@ -70,7 +69,7 @@ export default function Neural() {
       setRecording(data); setModel(weights);
       root.current?.focus({ preventScroll: true });
     }).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'No se ha podido cargar la red.'); });
-    return () => { controller.abort(); document.title = oldTitle; };
+    return () => { controller.abort(); };
   }, [retry]);
 
   useEffect(() => {

@@ -112,11 +112,10 @@ export default function Carrete() {
   }, [settings]);
 
   useEffect(() => {
-    const title = document.title;
     const lang = document.documentElement.lang;
     document.title = 'Carrete · txnio';
     document.documentElement.lang = 'en';
-    return () => { document.title = title; document.documentElement.lang = lang; };
+    return () => { document.documentElement.lang = lang; };
   }, []);
 
   useEffect(() => {

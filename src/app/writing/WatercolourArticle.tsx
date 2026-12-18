@@ -24,7 +24,7 @@ export default function WatercolourArticle() {
     const previous = description?.getAttribute('content') ?? '';
     description?.setAttribute('content', 'How Acuarela paints a photo in watercolour: thin layers, pigment mixing, colour shapes and depth, with interactive examples.');
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-    return () => { document.title = 'Antonio J. Gonzalez'; description?.setAttribute('content', previous); };
+    return () => { description?.setAttribute('content', previous); };
   }, []);
 
   return <main className="minimal-portfolio-page ink-page" tabIndex={-1}>

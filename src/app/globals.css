@@ -43,6 +43,10 @@ body {
   color: #111111;
 }
 
+/* As tall as the window even under a fixed page: the wave's picture of the page leaves out a box
+   with no size. (For that picture, WebGL canvases have preserveDrawingBuffer too.) */
+#root { min-height: 100vh; }
+
 button,
 input {
   font: inherit;
@@ -1977,11 +1981,12 @@ input {
   top: 28px;
   left: 32px;
   z-index: 50;
-  color: #fff;
-  mix-blend-mode: difference;
+  color: #111;
   font: 500 14px/20px var(--font-geist-sans), Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+.back-to-index:has(~ .neural-page),
+html[data-trenes-scheme='dark'] .back-to-index { color: #fff; }
 .back-to-index .minimal-basic-link::before { background: currentColor; opacity: .3; }
 .back-to-index .minimal-basic-link:hover::before { background: currentColor; opacity: 1; }
 .back-to-index a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
@@ -1990,3 +1995,6 @@ input {
   /* Pages in the standard shell start below it. */
   .back-to-index ~ main .minimal-portfolio-shell { padding-top: 60px; }
 }
+
+/* A page turn takes one wave only: the newest. Earlier ones go on drawing over it. */
+html[data-sweep] [data-sweep-band]:has(~ [data-sweep-band]) { view-transition-name: none !important; }

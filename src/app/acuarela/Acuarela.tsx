@@ -58,7 +58,6 @@ function decode(url: string) {
 // opens straight into it.
 function useInstallable() {
   useEffect(() => {
-    const title = document.title;
     document.title = 'Acuarela';
     const touchIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     const touchHref = touchIcon?.getAttribute('href');
@@ -74,7 +73,6 @@ function useInstallable() {
       return document.head.appendChild(element);
     });
     return () => {
-      document.title = title;
       if (touchIcon && touchHref) touchIcon.setAttribute('href', touchHref);
       added.forEach(element => element.remove());
     };

@@ -13,9 +13,7 @@ export default function Critters() {
   const [style, setStyle] = useState<Style>(savedStyle);
 
   useEffect(() => {
-    const title = document.title;
     document.title = 'Critters';
-    return () => { document.title = title; };
   }, []);
 
   const choose = (next: Style) => {

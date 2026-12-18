@@ -118,7 +118,7 @@ export class InkStudio {
     this.texture = new THREE.CanvasTexture(this.inkCanvas);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
     this.renderer.setClearColor(background);
     this.renderer.shadowMap.enabled = true;

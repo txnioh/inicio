@@ -44,7 +44,7 @@ void main() {
 `;
 
 function createLens(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false });
+  const gl = canvas.getContext('webgl', { antialias: false, depth: false, preserveDrawingBuffer: true });
   if (!gl) return null;
   const shaders: WebGLShader[] = [];
   const program = gl.createProgram()!;

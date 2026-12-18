@@ -95,9 +95,7 @@ export default function Robot() {
   }, []);
 
   useEffect(() => {
-    const title = document.title;
     document.title = 'Robot';
-    return () => { document.title = title; };
   }, []);
 
   useEffect(() => setPaused(reducedMotion), [reducedMotion]);

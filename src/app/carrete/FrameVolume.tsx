@@ -89,7 +89,7 @@ void main() {
 `;
 
 function createVolume(canvas: HTMLCanvasElement, data: VideoFramesData) {
-  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: false });
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, depth: false, preserveDrawingBuffer: true });
   if (!gl || data.times.length > gl.getParameter(gl.MAX_3D_TEXTURE_SIZE)) return null;
   const program = gl.createProgram()!;
   const shaders: WebGLShader[] = [], textures: WebGLTexture[] = [];

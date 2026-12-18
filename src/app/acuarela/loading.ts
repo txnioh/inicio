@@ -74,7 +74,7 @@ export type Loader = {
 
 /** Runs the animation on `canvas`, which lies over the painting. Null without WebGL. */
 export function createLoader(canvas: HTMLCanvasElement): Loader | null {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: false });
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl) return null;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
 

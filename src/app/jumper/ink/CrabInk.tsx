@@ -47,7 +47,7 @@ export default function CrabInk() {
   }
   useEffect(()=>{renderDrawing();},[]);
   useEffect(()=>{
-    const oldTitle=document.title,oldLang=document.documentElement.lang;
+    const oldLang=document.documentElement.lang;
     document.title='Jumper · Chinese calligraphy';document.documentElement.lang='en';
     let active=true;setStats(initialStats);setError('');setStarted(false);setHasMarks(false);
     let studio:InkStudio|undefined;
@@ -57,7 +57,7 @@ export default function CrabInk() {
       if(new URLSearchParams(location.search).has('portrait'))studio.view('portrait');
       void studio.load().catch(reason=>{if(active){setError(reason instanceof Error?reason.message:'The studio could not start.');studio?.dispose();engine.current=null;}});
     }catch(reason){setError(reason instanceof Error?reason.message:'The 3D view could not be created.');}
-    return()=>{active=false;studio?.dispose();engine.current=null;document.title=oldTitle;document.documentElement.lang=oldLang;};
+    return()=>{active=false;studio?.dispose();engine.current=null;document.documentElement.lang=oldLang;};
   },[retry]);
   useEffect(()=>{if(engine.current)engine.current.settings={...settings};},[settings]);
   useEffect(()=>{

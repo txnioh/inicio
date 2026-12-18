@@ -26,7 +26,7 @@ export default function InkArticle() {
     // The article is loaded asynchronously, so a direct hash needs resolving after mount.
     const target = document.getElementById(window.location.hash.slice(1));
     target?.scrollIntoView();
-    return () => { document.title = 'Antonio J. Gonzalez'; description?.setAttribute('content', previous); };
+    return () => { description?.setAttribute('content', previous); };
   }, []);
 
   return <main className="minimal-portfolio-page ink-page" tabIndex={-1}>

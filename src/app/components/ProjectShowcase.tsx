@@ -5,7 +5,7 @@ export default function ProjectShowcase() {
   const [filter, setFilter] = useState('all');
   return (
     <section className="minimal-project-list page-index">
-      <div className="project-list-heading minimal-reveal-line">
+      <div className="project-list-heading">
         <h3 id="projects-title">Projects</h3>
         <div className="project-filters" role="group" aria-label="Filter projects">
           {['all', 'apps', 'lab'].map(group => <button key={group} type="button"
@@ -20,7 +20,7 @@ export default function ProjectShowcase() {
             {projects.filter(project => filter === 'all' || project.group === filter).map((project) => (
               <li key={project.title}>
                 <a
-                  className="minimal-row-link minimal-reveal-line"
+                  className="minimal-row-link"
                   href={project.href}
                   target={project.href.startsWith('/') ? undefined : '_blank'}
                   rel="noopener noreferrer"

@@ -215,9 +215,7 @@ export default function Trenes() {
   }, []);
 
   useEffect(() => {
-    const title = document.title;
     document.title = 'Trains';
-    return () => { document.title = title; };
   }, []);
 
   useEffect(() => {
@@ -296,12 +294,12 @@ export default function Trenes() {
     <main className="minimal-portfolio-page trenes-page" tabIndex={-1} style={cursors as CSSProperties}>
       <div className="minimal-portfolio-shell trenes-shell">
         <header className="trenes-header">
-          <h1 className="minimal-reveal-line">Trains</h1>
-          <p className="minimal-reveal-line">Departures from an imaginary eight-platform station, in pixel art.</p>
+          <h1>Trains</h1>
+          <p>Departures from an imaginary eight-platform station, in pixel art.</p>
         </header>
 
         <section className="trenes-station" aria-label="Station">
-          <div className="trenes-clock minimal-reveal-line" hidden={!compact}>
+          <div className="trenes-clock" hidden={!compact}>
             <span className="trenes-clock-now" role="img" aria-label={`It's ${clock(minute)}, ${dateLabel(minute)}`}>
               <SevenSeg text={clock(minute)} unit={4} />
               <PixelText className="trenes-muted" text={playing ? `time ×${SPEED}` : 'paused'} />
@@ -339,7 +337,7 @@ export default function Trenes() {
           </ol>
         </section>
 
-        <div className="trenes-controls minimal-reveal-line">
+        <div className="trenes-controls">
           <button type="button" className="trenes-icon trenes-play" aria-label={playing ? 'Pause' : 'Play'} title={playing ? 'Pause' : 'Play'}
             onClick={() => setPlaying(!playing)}>
             <PixelSprite rows={playing ? PAUSE : PLAY} unit={2} />
@@ -359,7 +357,7 @@ export default function Trenes() {
             <PixelText text="now" />
           </button>
         </div>
-        <p className="trenes-hint minimal-reveal-line">Click a departure to see the way to its platform · drag the day to travel in time · space to pause</p>
+        <p className="trenes-hint">Click a departure to see the way to its platform · drag the day to travel in time · space to pause</p>
       </div>
     </main>
   );

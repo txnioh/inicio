@@ -56,11 +56,10 @@ export default function Jumper({ variant = 'jumper', initialSkin }: { variant?: 
   useEffect(() => { document.title = variant === 'skate' ? `Jumper · ${runName}` : 'Jumper'; }, [variant, runName]);
 
   useEffect(() => {
-    const title = document.title;
     let active = true;
     let playground: Playground | undefined;
     setReady(false); setProgress(0); setStage(''); setStats(initialStats);
-    if (variant === 'skate' && !run) return () => { document.title = title; };
+    if (variant === 'skate' && !run) return;
     try {
       playground = new Playground(host.current!, value => {
         if (!active) return;
@@ -84,7 +83,7 @@ export default function Jumper({ variant = 'jumper', initialSkin }: { variant?: 
         if (active) { setError(error instanceof Error ? error.message : strings[lang].loadFailed); playground?.dispose(); }
       });
     } catch (error) { setError(error instanceof Error ? error.message : strings[lang].noWebgl); }
-    return () => { active = false; clip.current?.cancel(); clip.current = null; setRecording('off'); playground?.dispose(); engine.current = null; document.title = title; };
+    return () => { active = false; clip.current?.cancel(); clip.current = null; setRecording('off'); playground?.dispose(); engine.current = null; };
   }, [variant, run]);
 
   useEffect(() => {
