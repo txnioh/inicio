@@ -50,9 +50,11 @@ void (pageAt(location.href) ?? notFound)()
 // So does every page after it: links, back and forward, and navigations from code. The browser
 // keeps the history, scroll and focus; where it has no Navigation API, pages load as usual.
 let pressed: { x: number; y: number } | null = null;
+let tab = false;
 addEventListener('click', (event) => {
   // (A key press on a link is a click with no position.)
   pressed = event.detail ? { x: event.clientX, y: event.clientY } : null;
+  tab = event.target instanceof Element && !!event.target.closest('[role=tab]');
 }, true);
 
 window.navigation?.addEventListener('navigate', (event) => {
@@ -60,13 +62,18 @@ window.navigation?.addEventListener('navigate', (event) => {
   const load = pageAt(url);
   if (!load || !event.canIntercept || event.hashChange || event.downloadRequest !== null || event.navigationType === 'reload') return;
   const at = (event.navigationType !== 'traverse' && pressed) || middle();
+  const plain = tab && event.navigationType !== 'traverse';
   event.intercept({
     scroll: 'manual',
-    handler: () => wave(at, load(), (page) => {
-      if (event.signal.aborted) return;
-      show(url, page);
-      event.scroll();
-    }).catch(() => location.reload()),
+    handler: () => {
+      const change = (page: ReactElement) => {
+        if (event.signal.aborted) return;
+        show(url, page);
+        event.scroll();
+      };
+      // (The tab bar has an effect of its own: its lens.)
+      return (plain ? load().then(change) : wave(at, load(), change)).catch(() => location.reload());
+    },
   });
 });
 
