@@ -19,6 +19,7 @@ const jumper = (props: { variant?: 'jumper' | 'skate'; initialSkin?: 'marea' | '
 const pages: Record<string, () => Promise<ReactElement>> = {
   '/': async () => <Home />,
   '/projects': page(() => import('./ProjectsPage')),
+  '/wave': page(() => import('./wave-lab/WaveLab')),
   '/writing/ink': page(() => import('./writing/InkArticle')),
   '/writing/watercolour': page(() => import('./writing/WatercolourArticle')),
   '/carrete': page(() => import('./carrete/Carrete')),

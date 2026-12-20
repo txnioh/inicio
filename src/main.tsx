@@ -41,8 +41,8 @@ void (pageAt(location.href) ?? notFound)()
   .then(() => wave(middle(), Promise.resolve(), () => { delete document.documentElement.dataset.arriving; }))
   .then(() => document.activeViewTransition?.finished)
   .then(() => {
-    // (The wave's last light is on the edges of the page for three seconds more.)
-    setTimeout(warmGlass, 3000);
+    // (The wave's last specks are over the page for some three seconds more.)
+    setTimeout(warmGlass, 3600);
     return pageAt(new URL('/projects', location.href).href)?.();
   })
   .catch(() => {});
