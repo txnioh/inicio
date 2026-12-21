@@ -1813,7 +1813,7 @@ a.index-row:is(:hover, :focus-visible) { color: #111; }
 .tab-bar { display: none; }
 @media (max-width: 640px) {
   .index-page, .back-to-index ~ .index-page {
-    --row: clamp(34px, 6.2svh, 46px);
+    --row: clamp(30px, 5.4svh, 46px);
     gap: clamp(6px, 5svh - 22px, 28px);
     padding: clamp(24px, 16svh - 58px, 84px) 20px 78px;
     font-size: 16px;

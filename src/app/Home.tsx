@@ -21,6 +21,7 @@ export default function Home() {
       </header>
 
       <IndexSection title="Work">
+        <IndexRow title="Omada" about="fullstack" />
         <IndexRow title="NTT DATA" about="fullstack" />
         <IndexRow title="Cemosa" about="fullstack" />
       </IndexSection>
