@@ -1811,6 +1811,41 @@ a.index-row:is(:hover, :focus-visible) { color: #111; }
 
 /* Phones: larger type, rows for a finger, and the pages in a glass bar under the thumb. */
 .tab-bar { display: none; }
+.record-shelf { display: none; }
+
+/* A record: its cover, with the disc coming out of the sleeve while it plays. */
+@keyframes spin { to { rotate: 1turn; } }
+.record-disc {
+  position: absolute; inset: 4%; border-radius: 50%;
+  background: radial-gradient(circle, #d9d9d4 0 2.5%, transparent 3% 30%, rgb(255 255 255 / .07) 31% 32%, transparent 33% 41%, rgb(255 255 255 / .07) 42% 43%, transparent 44%),
+    radial-gradient(circle, transparent 0 16.5%, #151515 17%), var(--label) center / 34% no-repeat, #151515;
+  transition: translate 500ms cubic-bezier(.2, .8, .2, 1);
+  animation: spin 3.6s linear infinite paused;
+}
+[data-spinning] > * > .record-disc, img[data-spinning] { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .record-disc, .mini-player img { animation: none; } }
+
+.mini-player { box-sizing: border-box; display: flex; align-items: center; width: 240px; height: 52px; margin-bottom: 8px; padding: 0 6px 0 7px; border-radius: 26px; background: rgb(236 236 233 / .74); box-shadow: 0 6px 24px rgb(0 0 0 / .08), inset 0 0 0 .5px rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); pointer-events: auto; }
+.mini-player button, .record-sheet button { display: flex; align-items: center; padding: 0; border: 0; background: none; color: #111; font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
+.mini-player > button:not(.mini-player-records) { flex: none; justify-content: center; width: 38px; height: 44px; }
+.mini-player-records { flex: 1; gap: 10px; min-width: 0; height: 100%; }
+.mini-player img { flex: none; width: 38px; height: 38px; border-radius: 50%; animation: spin 3.6s linear infinite paused; }
+.mini-player-records > span, .record-sheet span { min-width: 0; overflow: hidden; font-family: var(--font-geist-sans), sans-serif; font-size: 13px; line-height: 17px; color: #77776f; white-space: nowrap; text-overflow: ellipsis; }
+.mini-player strong, .record-sheet strong { color: #111; font-weight: 500; }
+
+/* Every record, in a sheet that rises from the bottom. */
+.record-sheet { box-sizing: border-box; inset: auto 0 0; width: 100%; max-width: none; max-height: 72svh; margin: 0; padding: 10px 0 max(16px, env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: rgb(250 250 248 / .86); box-shadow: 0 -8px 40px rgb(0 0 0 / .1); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); overscroll-behavior: contain; pointer-events: auto; translate: 0 100%; transition: translate 380ms cubic-bezier(.2, .8, .2, 1), overlay 380ms allow-discrete, display 380ms allow-discrete; }
+.record-sheet[open] { translate: 0; }
+@starting-style { .record-sheet[open] { translate: 0 100%; } }
+.record-sheet::backdrop { background: rgb(0 0 0 / 0); transition: background 380ms, overlay 380ms allow-discrete, display 380ms allow-discrete; }
+.record-sheet[open]::backdrop { background: rgb(0 0 0 / .2); }
+@starting-style { .record-sheet[open]::backdrop { background: rgb(0 0 0 / 0); } }
+.record-sheet ul { margin: 0; padding: 0; list-style: none; }
+.record-sheet li button { gap: 14px; width: 100%; padding: 8px 20px; }
+.record-sheet li img { flex: none; width: 52px; height: 52px; border-radius: 6px; }
+.record-sheet span { display: grid; flex: 1; font-size: 15px; line-height: 21px; }
+.record-sheet [aria-current] { background: rgb(0 0 0 / .04); }
+.record-sheet svg { flex: none; }
 @media (max-width: 640px) {
   .index-page, .back-to-index ~ .index-page {
     --row: clamp(30px, 5.4svh, 46px);
@@ -1819,12 +1854,17 @@ a.index-row:is(:hover, :focus-visible) { color: #111; }
     font-size: 16px;
     line-height: 22px;
   }
-  .back-to-index:has(~ .index-page), .index-section-projects, .index-row > span:last-child { display: none; }
+  /* A finger taps, it does not hold: the loupe is for a pointer, so the contact sheet stays off phones. */
+  .back-to-index:has(~ .index-page), .index-section-projects, .index-section-photos, .index-row > span:last-child { display: none; }
   .index-section { grid-template-columns: 88px minmax(0, 1fr); }
   .index-section h2, .index-row { padding: calc((var(--row) - 22px) / 2) 0; }
   .index-section-elsewhere ul { display: flex; gap: 20px; }
+  /* What is left of the screen goes to the records. */
+  .index-section-playing { flex: 1 1 0px; min-height: 96px; grid-template-rows: minmax(0, 1fr); }
+  .index-section-playing li:has(> .record-shelf) { height: 100%; }
+  .index-section-playing li:has(> .minimal-inline-player) { display: none; }
+  .index-page:has(~ .tab-bar .mini-player) { padding-bottom: 136px; }
   .index-section-elsewhere strong ~ span, .projects-page strong + span { display: none; }
-  .contact-sheet img { height: clamp(48px, 22svh - 72px, 120px); }
   .is-lite .minimal-inline-track { font-size: 14px; }
   .is-lite .minimal-timeline { display: none; }
 
@@ -1841,6 +1881,18 @@ a.index-row:is(:hover, :focus-visible) { color: #111; }
   @keyframes card { 0%, 100% { scale: .9; opacity: .4; } 50% { scale: 1; opacity: 1; } }
 
   .tab-bar { position: fixed; inset: auto 0 max(14px, env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
+
+  /* The records on the index: as big as the room left lets them be, passed with a finger. */
+  .record-shelf { display: grid; grid-template-rows: minmax(0, 150px) auto; align-content: start; gap: 8px; height: 100%; }
+  .record-shelf ul { display: flex; gap: 10px; margin-right: -20px; padding-right: 20px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .record-shelf li { flex: none; aspect-ratio: 1; scroll-snap-align: start; transition: aspect-ratio 500ms cubic-bezier(.2, .8, .2, 1); }
+  .record-shelf li[data-active] { aspect-ratio: 1.42; }
+  .record-shelf button { position: relative; display: block; aspect-ratio: 1; height: 100%; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+  .record-shelf img { position: relative; display: block; width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 1px 0 rgb(0 0 0 / .06); object-fit: cover; }
+  .record-shelf [data-active] .record-disc { translate: 42% 0; }
+  .record-shelf p { overflow: hidden; color: #8b8b87; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+  .record-shelf strong { color: #111; }
+  .index-section.index-section-playing { align-items: stretch; }
   .tab-bar > div { position: relative; isolation: isolate; display: flex; padding: 4px; border-radius: 30px; background: rgb(236 236 233 / .74); box-shadow: 0 6px 24px rgb(0 0 0 / .08), inset 0 0 0 .5px rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); pointer-events: auto; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   .tab-bar a { position: relative; font-family: var(--font-geist-sans), sans-serif; display: grid; place-items: center; width: 116px; height: 48px; color: #77776f; font-size: 15px; font-weight: 500; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .tab-bar a[aria-selected='true'] { color: #111; }

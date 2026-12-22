@@ -4,6 +4,7 @@ import InkWritingLink from './components/InkWritingLink';
 import LocalTime from './components/LocalTime';
 import Loupe from './components/Loupe';
 import RobotWardrobe from './components/RobotWardrobe';
+import RecordShelf from './components/RecordShelf';
 import { VinylPlayer } from './components/VinylPlayer';
 import { projects } from './projects';
 
@@ -35,7 +36,7 @@ export default function Home() {
         <InkWritingLink />
       </IndexSection>
 
-      <IndexSection title="Photos">
+      <IndexSection title="Photos" className="index-section-photos">
         <li>
           <Loupe>
             <a className="contact-sheet" href="/carrete" aria-label="Carrete, photographs">
@@ -51,7 +52,10 @@ export default function Home() {
         <IndexRow title="Email" about="txniodev@gmail.com" href="mailto:txniodev@gmail.com" />
       </IndexSection>
 
-      <IndexSection title="Playing"><li><VinylPlayer /></li></IndexSection>
+      <IndexSection title="Playing" className="index-section-playing">
+        <li><VinylPlayer /></li>
+        <li><RecordShelf /></li>
+      </IndexSection>
 
       <footer className="minimal-footer">
         <div className="minimal-footer-row"><p><LocalTime /> in Madrid, Spain</p><RobotWardrobe /></div>
