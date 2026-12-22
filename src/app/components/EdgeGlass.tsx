@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { getGlassEngine, type GlassView } from '../liquid-glass/engine';
 
-/** How far the glass comes in from each side, as a share of the screen: up to the card at rest. */
-const WIDTH = .12;
+/** How far in from each side the glass bends, as a share of the screen: a little over the card at rest, where it hardly does. */
+const DEPTH = .14;
 
 /** Draws a card as it is on the page now: its picture, and its two lines below. */
 function drawCard(to: CanvasRenderingContext2D, card: HTMLElement, left: number, top: number) {
@@ -39,31 +39,33 @@ function drawCard(to: CanvasRenderingContext2D, card: HTMLElement, left: number,
 }
 
 /**
- * On phones: glass along both sides of the row of cards before it, which bends each card as it
- * comes in and goes out. The row scrolls by itself; the glass only looks at where its cards are.
+ * On phones: one sheet of glass over the row of cards before it. It bends most at the sides of the
+ * screen and less and less inwards, so a card curves as it comes in and goes out. The row scrolls
+ * by itself; the glass draws all of it, as strips at the sides would lag behind the cards they cut.
  */
 export default function EdgeGlass() {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const row = ref.current!.previousElementSibling as HTMLElement;
+    const canvas = ref.current!;
+    const row = canvas.previousElementSibling as HTMLElement;
     const cards = [...row.querySelectorAll<HTMLElement>('.index-row')];
     const engine = getGlassEngine();
+    const ctx = canvas.getContext('2d');
     const phone = matchMedia('(max-width: 640px)');
-    if (!engine) return;
+    if (!engine || !ctx) return;
 
-    const views = [...ref.current!.querySelectorAll('canvas')].map((canvas, side): GlassView => ({
-      canvas, ctx: canvas.getContext('2d')!, dirty: true, visible: true,
+    const view: GlassView = {
+      canvas, ctx, dirty: true, visible: true,
       step: () => false,
       lens: () => {
         if (!phone.matches) return null;
-        const { top, height } = row.getBoundingClientRect();
-        const width = Math.round(innerWidth * WIDTH);
-        const left = side ? innerWidth - width : 0;
+        const { top, width, height } = row.getBoundingClientRect();
+        const depth = width * DEPTH;
         return {
-          left, top, width, height, unit: width / 60,
-          // Half of it is past the side of the screen, and its ends past the row's: only its edge shows.
-          cx: side ? width : 0, cy: height / 2, hx: width, hy: height / 2 + width, radius: width, bodyX: 0,
+          left: 0, top, width, height, unit: 1,
+          // (Its ends are past the row's: it bends at the sides only.)
+          cx: width / 2, cy: height / 2, hx: width / 2, hy: height / 2 + depth, radius: depth, bodyX: 0,
           bevel: 12, shadow: 0, shadowSoftness: 1, shadowOffset: 0, strength: 0,
           color: [1, 1, 1], surface: [1, 1, 1], edgeClear: 0,
           refraction: {
@@ -72,34 +74,31 @@ export default function EdgeGlass() {
               back.fillRect(0, 0, width, height);
               for (const card of cards) {
                 const box = card.getBoundingClientRect();
-                if (box.right > left && box.left < left + width) drawCard(back, card, left, top);
+                if (box.right > 0 && box.left < width) drawCard(back, card, 0, top);
               }
             },
             refract: 0, magnify: 0, dispersion: 0, blurCenter: 0, blurEdge: 0, frost: 0,
-            bezel: { depth: width, bend: width * .8, split: .03, shine: .6 },
+            bezel: { depth, bend: depth * .55, split: .04 },
           },
-          cursorLight: false, screenX: side ? innerWidth : 0, screenY: top + height / 2,
+          cursorLight: false, screenX: width / 2, screenY: top + height / 2,
         };
       },
       lost: () => {},
-    }));
-
-    const look = () => {
-      for (const view of views) view.repaint = true;
-      engine.wake();
     };
+
     const listening = new AbortController();
+    const look = () => { view.repaint = true; engine.wake(); };
     row.addEventListener('scroll', look, { passive: true, signal: listening.signal });
     row.addEventListener('load', look, { capture: true, signal: listening.signal });
-    const resize = new ResizeObserver(() => { for (const view of views) view.dirty = true; engine.wake(); });
+    const resize = new ResizeObserver(() => { view.dirty = true; engine.wake(); });
     resize.observe(row);
-    for (const view of views) engine.add(view);
+    engine.add(view);
     return () => {
       listening.abort();
       resize.disconnect();
-      for (const view of views) engine.remove(view);
+      engine.remove(view);
     };
   }, []);
 
-  return <div ref={ref} className="edge-glass" aria-hidden="true"><canvas /><canvas /></div>;
+  return <canvas ref={ref} className="edge-glass" aria-hidden="true" />;
 }

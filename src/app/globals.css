@@ -1560,8 +1560,7 @@ img[data-spinning] { animation-play-state: running; }
   /* A card grows from the side it comes in by, held by its edge nearest the middle, and shrinks the same way as it goes.
      (Not the item itself: the row would stop at where the small one is.) */
   @keyframes card { 0% { scale: .62; transform-origin: left; } 49.9% { transform-origin: left; } 50% { scale: 1; transform-origin: right; } 100% { scale: .62; transform-origin: right; } }
-  .edge-glass { display: contents; }
-  .edge-glass canvas { position: fixed; z-index: 1; width: 0; height: 0; max-width: none; pointer-events: none; }
+  .edge-glass { display: block; position: fixed; z-index: 1; width: 0; height: 0; max-width: none; pointer-events: none; }
 
   .tab-bar { position: fixed; inset: auto 0 max(14px, env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
 
