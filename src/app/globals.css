@@ -1600,3 +1600,10 @@ img[data-spinning] { animation-play-state: running; }
   .tab-bar [data-glass-moving] [data-glass-highlight] { opacity: 0; }
   .tab-bar [data-glass-traveling] a { color: #77776f; }
 }
+
+/* Light mode (light.ts): pages open in a circle the browser draws itself, and nothing is blurred or mirrored each frame. */
+html[data-light]:not([data-audio-size-transition])::view-transition-old(root) { animation: none; }
+html[data-light]:not([data-audio-size-transition])::view-transition-new(root) { animation: open 420ms cubic-bezier(.3, 0, .2, 1); mix-blend-mode: normal; }
+@keyframes open { from { clip-path: circle(0 at var(--at)); } to { clip-path: circle(150vmax at var(--at)); } }
+html[data-light] :is(.tab-bar > div, .mini-player, .record-sheet) { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgb(240 240 237 / .97); }
+html[data-light] .record-shelf img { -webkit-box-reflect: unset; }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { frameWatch } from '../light';
 import { getGlassEngine, type GlassView } from '../liquid-glass/engine';
 
 /** How far in from each side the glass bends, as a share of the screen: a little over the card at rest, where it hardly does. */
@@ -88,7 +89,8 @@ export default function EdgeGlass() {
 
     const listening = new AbortController();
     const look = () => { view.repaint = true; engine.wake(); };
-    row.addEventListener('scroll', look, { passive: true, signal: listening.signal });
+    const frame = frameWatch();
+    row.addEventListener('scroll', () => { frame(); look(); }, { passive: true, signal: listening.signal });
     row.addEventListener('load', look, { capture: true, signal: listening.signal });
     const resize = new ResizeObserver(() => { view.dirty = true; engine.wake(); });
     resize.observe(row);

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import EdgeGlass from './components/EdgeGlass';
 import { IndexRow, IndexSection } from './components/IndexSection';
 import Loupe, { loadPictures } from './components/Loupe';
+import { useLight } from './light';
 import { projects } from './projects';
 
 const picture = (name: string) => `/projects/${name}.webp`;
@@ -10,6 +11,7 @@ const picture = (name: string) => `/projects/${name}.webp`;
 if (matchMedia('(hover: hover)').matches) loadPictures(projects.flatMap(({ items }) => items.map(item => picture(item.picture))));
 
 export default function ProjectsPage() {
+  const light = useLight();
   useEffect(() => { document.title = 'Projects · Antonio J. Gonzalez'; }, []);
   return (
     <main className="minimal-portfolio-page index-page projects-page" tabIndex={-1}>
@@ -23,7 +25,7 @@ export default function ProjectsPage() {
           </IndexSection>
         ))}
       </Loupe>
-      <EdgeGlass />
+      {!light && <EdgeGlass />}
     </main>
   );
 }

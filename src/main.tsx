@@ -5,8 +5,9 @@ import { LazyMotion } from 'framer-motion';
 import { GlobalAudioPlayerProvider } from './app/components/GlobalAudioPlayer';
 import TabBar from './app/components/TabBar';
 import { notFound, pageAt } from './app/pages';
+import { isLight } from './app/light';
 import { warmGlass } from './app/warmGlass';
-import { wave } from './app/wave';
+import { loadMoreWaves, wave } from './app/wave';
 import './app/globals.css';
 
 const loadMotionFeatures = () => import('./app/motionFeatures').then(module => module.default);
@@ -42,7 +43,7 @@ void (pageAt(location.href) ?? notFound)()
   .then(() => document.activeViewTransition?.finished)
   .then(() => {
     // (The wave's last specks are over the page for some three seconds more.)
-    setTimeout(warmGlass, 3600);
+    if (!isLight()) { setTimeout(warmGlass, 3600); void loadMoreWaves(); }
     return pageAt(new URL('/projects', location.href).href)?.();
   })
   .catch(() => {});
