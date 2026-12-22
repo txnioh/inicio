@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import EdgeGlass from './components/EdgeGlass';
 import { IndexRow, IndexSection } from './components/IndexSection';
 import Loupe, { loadPictures } from './components/Loupe';
 import { projects } from './projects';
@@ -22,6 +23,7 @@ export default function ProjectsPage() {
           </IndexSection>
         ))}
       </Loupe>
+      <EdgeGlass />
     </main>
   );
 }

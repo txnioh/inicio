@@ -1497,7 +1497,7 @@ a.index-row:is(:hover, :focus-visible) { color: #111; }
 .loupe > canvas { position: fixed; z-index: 40; width: 0; height: 0; max-width: none; pointer-events: none; }
 
 /* Phones: larger type, rows for a finger, and the pages in a glass bar under the thumb. */
-.tab-bar { display: none; }
+.tab-bar, .edge-glass { display: none; }
 .record-shelf { display: none; }
 
 @keyframes spin { to { rotate: 1turn; } }
@@ -1527,16 +1527,16 @@ img[data-spinning] { animation-play-state: running; }
 .record-sheet svg { flex: none; }
 @media (max-width: 640px) {
   .index-page, .back-to-index ~ .index-page {
-    --row: clamp(30px, 5.4svh, 46px);
-    gap: clamp(6px, 5svh - 22px, 28px);
-    padding: clamp(24px, 16svh - 58px, 84px) 20px 78px;
-    font-size: 16px;
-    line-height: 22px;
+    --row: clamp(26px, 4.4svh, 34px);
+    gap: clamp(6px, 4svh - 15px, 22px);
+    padding: clamp(24px, 14svh - 52px, 72px) 20px clamp(80px, 14svh, 104px);
+    font-size: 15px;
+    line-height: 20px;
   }
   /* A finger taps, it does not hold: the loupe is for a pointer, so the contact sheet stays off phones. */
   .back-to-index:has(~ .index-page), .index-section-projects, .index-section-photos, .index-row > span:last-child { display: none; }
   .index-section { grid-template-columns: 88px minmax(0, 1fr); }
-  .index-section h2, .index-row { padding: calc((var(--row) - 22px) / 2) 0; }
+  .index-section h2, .index-row { padding: calc((var(--row) - 20px) / 2) 0; }
   .index-section-elsewhere ul { display: flex; gap: 20px; }
   /* What is left of the screen goes to the records. */
   .index-section-playing { flex: 1 1 0px; min-height: 96px; grid-template-rows: minmax(0, 1fr); }
@@ -1550,14 +1550,18 @@ img[data-spinning] { animation-play-state: running; }
   /* Projects are cards, one to a screen, passed with a finger. */
   .projects-page { height: 100svh; padding-inline: 0 !important; }
   .projects-page > header { padding: 0 20px; border: 0; }
-  .projects-page .loupe { display: flex; flex: 1; min-height: 0; gap: 12px; padding-inline: 9vw; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .projects-page .loupe { display: flex; flex: 1; min-height: 0; gap: 12px; padding-inline: 12vw; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .projects-page :is(.index-section, ul) { display: contents; }
   .projects-page h2 { display: none; }
-  .projects-page li { flex: 0 0 82vw; scroll-snap-align: center; animation: card linear both; animation-timeline: view(inline); }
-  .projects-page .index-row { box-sizing: border-box; flex-direction: column; gap: 14px; height: 100%; padding: 0; }
-  .projects-page .index-row img { display: block; flex: 1; width: 100%; min-height: 0; box-sizing: border-box; border: 1px solid #ececea; border-radius: 28px; object-fit: cover; object-position: top; }
+  .projects-page li { flex: 0 0 76vw; scroll-snap-align: center; view-timeline: --card inline; }
+  .projects-page .index-row { box-sizing: border-box; flex-direction: column; justify-content: center; gap: 14px; height: 100%; padding: 0; animation: card linear both; animation-timeline: --card; }
+  .projects-page .index-row img { display: block; flex: 0 1 auto; width: 100%; height: auto; aspect-ratio: 780 / 1080; min-height: 0; box-sizing: border-box; border: 1px solid #ececea; border-radius: 28px; object-fit: cover; object-position: top; }
   .projects-page .index-row strong { display: block; }
-  @keyframes card { 0%, 100% { scale: .9; opacity: .4; } 50% { scale: 1; opacity: 1; } }
+  /* A card grows from the side it comes in by, held by its edge nearest the middle, and shrinks the same way as it goes.
+     (Not the item itself: the row would stop at where the small one is.) */
+  @keyframes card { 0% { scale: .62; transform-origin: left; } 49.9% { transform-origin: left; } 50% { scale: 1; transform-origin: right; } 100% { scale: .62; transform-origin: right; } }
+  .edge-glass { display: contents; }
+  .edge-glass canvas { position: fixed; z-index: 1; width: 0; height: 0; max-width: none; pointer-events: none; }
 
   .tab-bar { position: fixed; inset: auto 0 max(14px, env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
 
@@ -1568,7 +1572,7 @@ img[data-spinning] { animation-play-state: running; }
    */
   .index-section.index-section-playing { grid-template-columns: minmax(0, 1fr); align-items: stretch; margin-inline: -20px; }
   .index-section-playing h2 { position: absolute; clip-path: inset(50%); }
-  .record-shelf { display: grid; grid-template-rows: minmax(0, 200px) auto; align-content: center; height: 100%; }
+  .record-shelf { display: grid; grid-template-rows: minmax(0, 158px) auto; align-content: center; height: 100%; }
   .record-shelf ul { position: relative; display: flex; box-sizing: border-box; min-height: 0; padding: 4px 50% 34px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
   .record-shelf li { position: relative; flex: none; height: 100%; aspect-ratio: .5; scroll-snap-align: center; animation: front linear both; animation-timeline: view(inline); }
   .record-shelf button { position: absolute; inset: 0 -50%; padding: 0; border: 0; background: none; pointer-events: none; -webkit-tap-highlight-color: transparent; view-timeline: --cover inline; view-timeline-inset: 50%; }
@@ -1579,10 +1583,10 @@ img[data-spinning] { animation-play-state: running; }
     50% { transform: perspective(420px); }
     100% { transform: perspective(420px) translate3d(-26%, 0, -60px) rotateY(58deg); }
   }
-  .record-shelf p { position: relative; z-index: 1; display: grid; justify-items: center; margin-top: -26px; padding-inline: 20px; color: #8b8b87; font-size: 13px; line-height: 17px; }
+  .record-shelf p { position: relative; z-index: 1; display: grid; justify-items: center; margin-top: -26px; padding-inline: 20px; color: #8b8b87; font-size: 12px; line-height: 16px; }
   .record-shelf p > * { max-width: 100%; }
   .record-shelf p span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .record-shelf strong { display: flex; align-items: center; gap: 5px; color: #111; font-size: 15px; line-height: 20px; }
+  .record-shelf strong { display: flex; align-items: center; gap: 5px; color: #111; font-size: 14px; line-height: 19px; }
   .record-shelf svg { flex: none; width: 12px; height: 12px; }
   .record-shelf progress { appearance: none; width: 120px; height: 2px; margin-top: 6px; border: 0; border-radius: 1px; background: #e6e6e2; overflow: hidden; }
   .record-shelf ::-webkit-progress-bar { background: #e6e6e2; }
@@ -1590,7 +1594,7 @@ img[data-spinning] { animation-play-state: running; }
   .record-shelf ::-moz-progress-bar { background: #111; }
   @media (max-height: 600px) { .record-shelf :is(p > span, progress) { display: none; } }
   .tab-bar > div { position: relative; isolation: isolate; display: flex; padding: 4px; border-radius: 30px; background: rgb(236 236 233 / .74); box-shadow: 0 6px 24px rgb(0 0 0 / .08), inset 0 0 0 .5px rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); pointer-events: auto; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-  .tab-bar a { position: relative; font-family: var(--font-geist-sans), sans-serif; display: grid; place-items: center; width: 116px; height: 48px; color: #77776f; font-size: 15px; font-weight: 500; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  .tab-bar a { position: relative; font-family: var(--font-geist-sans), sans-serif; display: grid; place-items: center; width: 104px; height: 42px; color: #77776f; font-size: 14px; font-weight: 500; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .tab-bar a[aria-selected='true'] { color: #111; }
   .tab-bar a > span:last-child { position: relative; z-index: 20; }
   .tab-bar [data-glass-highlight] { position: absolute; inset: 0; border-radius: 24px; background: #fff; }
