@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { PIXEL_PORTAL_MS } from './robotAnimation';
 
 type GuideOptions = {
   home: RefObject<HTMLSpanElement | null>;
@@ -8,8 +9,6 @@ type GuideOptions = {
   playing: boolean;
   reducedMotion: boolean;
   explain: (text: string | null, announce?: boolean) => void;
-  // How long leaving takes, when a skin needs longer than the classic hole.
-  portalMs?: number;
 };
 type Anchor = 'home' | 'guide' | 'music';
 type Placement = { x: number; y: number; anchor: Anchor; active: boolean };
@@ -18,15 +17,12 @@ const fit = (value: number, max: number) => Math.max(24, Math.min(value, max - 2
 const inView = (box: DOMRect) => box.width > 0 && box.height > 0
   && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth;
 
-export default function useRobotGuide({ home, stage, enabled, grabbed, playing, reducedMotion, explain, portalMs }: GuideOptions) {
-  const portalDuration = useRef(portalMs);
-  portalDuration.current = portalMs;
+export default function useRobotGuide({ home, stage, enabled, grabbed, playing, reducedMotion, explain }: GuideOptions) {
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(false);
   const [anchor, setAnchor] = useState<Anchor>('home');
   const [departing, setDeparting] = useState(false);
-  const [departureMs, setDepartureMs] = useState(180);
   const placed = useRef(false);
   const currentAnchor = useRef<Anchor>('home');
   const target = useRef<HTMLElement | null>(null);
@@ -36,7 +32,8 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
   useLayoutEffect(() => {
     const origin = home.current;
     if (!origin) return;
-    const player = document.querySelector<HTMLElement>('[data-robot-player]');
+    // (Phones and wider screens each have a player of their own; the other one is hidden.)
+    const players = [...document.querySelectorAll<HTMLElement>('[data-robot-player]')];
     let frame = 0;
     let dwell = 0;
     let leave = 0;
@@ -71,7 +68,7 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
       let nextAnchor: Anchor = 'home';
       const guide = target.current;
       const guideBox = guide?.isConnected ? guide.getBoundingClientRect() : null;
-      const playerBox = player?.getBoundingClientRect();
+      const playerBox = players.find(player => player.checkVisibility())?.getBoundingClientRect();
       if (guide && (!guideBox || !inView(guideBox))) {
         target.current = null;
         explain(null);
@@ -103,10 +100,8 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
       if (nextAnchor !== currentAnchor.current && placed.current && enabled
         && !reducedMotion && awake && currentBox && inView(currentBox)) {
         if (!departure) {
-          const duration = portalDuration.current ?? (nextAnchor === 'home' ? 380 : 180);
-          setDepartureMs(duration);
           setDeparting(true);
-          departure = window.setTimeout(place, duration);
+          departure = window.setTimeout(place, PIXEL_PORTAL_MS);
         }
         return;
       }
@@ -176,7 +171,7 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
     setMounted(true);
     const resize = new ResizeObserver(schedule);
     resize.observe(origin.closest('.minimal-homepage') ?? origin);
-    if (player) resize.observe(player);
+    players.forEach(player => resize.observe(player));
     if (enabled) {
       document.addEventListener('pointerover', enter, { passive: true });
       document.addEventListener('pointerout', out, { passive: true });
@@ -210,5 +205,5 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
     };
   }, [home, stage, enabled, grabbed, playing, reducedMotion, explain]);
 
-  return { ...position, mounted, active, anchor, departing, departureMs };
+  return { ...position, mounted, active, anchor, departing };
 }

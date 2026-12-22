@@ -23,8 +23,7 @@
   touch-action: manipulation;
 }
 
-.robot-page button:focus-visible,
-.robot-skin input:focus-visible + svg {
+.robot-page button:focus-visible {
   outline: 2px solid #111;
   outline-offset: 3px;
 }
@@ -109,26 +108,6 @@
   height: 16px;
 }
 
-/* The skin: two words and an arrow. */
-.robot-skin {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin: 48px 0 0;
-  padding: 0;
-  border: 0;
-  color: #a3a29d;
-}
-
-.robot-skin-title { margin-right: 4px; color: #c4c3bd; }
-
-.robot-skin label {
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.robot-skin label[data-on] { color: #111; }
-
 /* The gallery: a contact sheet of every animation, no frames around them.
    The one on stage gets pixel corner brackets. */
 .robot-grid {
@@ -165,8 +144,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .robot-controls button:hover,
-  .robot-download:hover,
-  .robot-skin label:hover { color: #111; }
+  .robot-download:hover { color: #111; }
   .robot-grid button:hover:not([aria-pressed='true']) { --corner: #d2d1cb; }
 }
 

@@ -1,4 +1,4 @@
-// Tiny pixel-art pieces for the wardrobe, drawn as SVG squares so they stay
+// Tiny pixel-art pieces, drawn as SVG squares so they stay
 // crisp and take their colour from CSS.
 const paths = new Map<string, string>();
 
@@ -25,36 +25,3 @@ export function PixelSprite({ rows, unit = 2, className, palette }: {
     </svg>
   );
 }
-
-export const HANGER = [
-  '.......##......',
-  '......#..#.....',
-  '.........#.....',
-  '........#......',
-  '.......#.......',
-  '.....##.##.....',
-  '...##.....##...',
-  '.##.........##.',
-  '###############',
-] as const;
-
-// A short wall rail with plus-shaped end stops; the hanger's hook wraps its
-// middle row.
-export const RAIL = [
-  '.#...............#.',
-  '###################',
-  '.#...............#.',
-] as const;
-
-// The pixel look in miniature: the footer robot's 14×8 body, pixel for pixel.
-export const PIXEL_LOOK = [
-  '..dddddddddd..',
-  '.dhhddddddddd.',
-  'ddddeeddeedddd',
-  'ddddeeddeedddd',
-  'ddddeeddeedddd',
-  'ddddeeddeedddd',
-  '.dddddddddddd.',
-  '..dddddddddd..',
-] as const;
-export const PIXEL_LOOK_COLORS = { d: '#484846', h: '#5c5c59', e: '#fdfdfc' };

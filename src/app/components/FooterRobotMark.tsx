@@ -1,23 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as motion from 'framer-motion/m';
 import { useDragControls, useMotionValue } from 'framer-motion';
 import { useGlobalAudioPlayer } from './GlobalAudioPlayer';
 import useRobotGuide from './useRobotGuide';
-import { RobotFace, RobotEffects, RobotSpeech } from './RobotVisuals';
-import { robotPortalPose, robotHoleFrames, PIXEL_PORTAL_MS } from './robotAnimation';
-import { useRobotSkin } from './robotSkin';
-import RobotSkinReveal from './RobotSkinReveal';
+import { PIXEL_PORTAL_MS } from './robotAnimation';
 
-// Taps cycle through these. The pixel face also plays whole animations
-// from /robot (`play:`); the classic one only has CSS expressions.
-const gestures = {
-  classic: ['wink', 'happy', 'surprised'],
-  pixel: ['play:sixseven', 'play:backflip', 'play:chinese', 'play:skate', 'play:fan', 'play:rave', 'play:thumbsup'],
-} as const;
-type Gesture = typeof gestures[keyof typeof gestures][number] | 'play:angry';
+// The drawings load on their own, after the page.
+const parts = () => import('./PixelRobotParts');
+const PixelRobotFace = lazy(() => parts().then(module => ({ default: module.PixelRobotFace })));
+const PixelEffects = lazy(() => parts().then(module => ({ default: module.PixelEffects })));
+const PixelSpeech = lazy(() => parts().then(module => ({ default: module.PixelSpeech })));
+
+// Taps cycle through these, whole animations from /robot.
+const gestures = ['play:sixseven', 'play:backflip', 'play:chinese', 'play:skate', 'play:fan', 'play:rave', 'play:thumbsup'] as const;
+type Gesture = typeof gestures[number] | 'happy' | 'play:angry';
 // Played animations end when the face says so (see endActivity); this is
 // only a fallback for when it cannot, e.g. off screen.
 const gestureMs = (gesture: Gesture) => gesture.startsWith('play:') ? 5_000 : 1_000;
@@ -36,9 +35,7 @@ const POKE_WINDOW_MS = 2_500;
 // Spain Spanish, short and a bit cheeky. The pixel font has no quotes.
 const lines = {
   hello: ['ey, qué pasa', 'hola hola', 'vale, me has encontrado', 'vienes a jugar, no?', 'a ver, qué se cuenta'],
-  wink: ['esto queda entre nosotros', 'tú no has visto nada', 'guiño guiño, ya sabes'],
   happy: ['esto sí que sí', 'me alegra verte por aquí', 'buen rollo nivel máximo'],
-  surprised: ['uy, no te había visto', 'a ver a ver, qué ha sido eso', 'me has pillado desprevenido'],
   tickle: ['jajaja para para', 'eso son cosquillas y lo sabes', 'jajaja vale ya'],
   love: ['te quiero en binario, 01', 'contigo, sin ruido', 'me caes bien, que lo sepas'],
   backflip: ['mortal hacia atrás, toma ya', 'eso ha sido limpio, no?'],
@@ -50,13 +47,10 @@ const lines = {
   sleeping: ['cinco minutitos', 'recargando píxeles', 'zzz… sin ruido porfa'],
   wake: ['estaba despierto, lo prometo', 'vale vale, ya estoy', 'no dormía, tipo descansaba'],
   music: ['esta me flipa', 'dale, que suene', 'este temazo no se salta'],
-  wardrobe: ['me cambio de look?', 'ese me queda mejor, no?', 'a ver qué tal me queda'],
-  dressedPixel: ['qué tal me queda?', 'en pixel art, como debe ser', 'menos píxeles pero más gordos'],
-  dressedClassic: ['vuelta al original', 'lo de siempre, que funciona', 'más redondito otra vez'],
 } as const;
 type SpeechCue = keyof typeof lines;
 
-// Pixel skin: things the robot gets up to on its own at home, each an
+// Things the robot gets up to on its own at home, each an
 // animation from /robot with a line that explains it. The newest ones play
 // on a tap instead; the plainer ones stay in the /robot gallery.
 const activities = {
@@ -69,15 +63,9 @@ const activities = {
 type Activity = keyof typeof activities | 'dizzy';
 type Speech = { text: string; announce: boolean; context?: boolean };
 
-// `dressing` is true while a new look flies over from the wardrobe;
-// `dressedAt` marks when it lands; `eyeing` while the wardrobe is pointed at.
-export default function FooterRobotMark({ draggable = true, dressing = false, dressedAt = null, eyeing = false }: {
-  draggable?: boolean; dressing?: boolean; dressedAt?: number | null; eyeing?: boolean;
-}) {
+export default function FooterRobotMark({ draggable = true }: { draggable?: boolean }) {
   const rootRef = useRef<HTMLSpanElement>(null);
   const stageRef = useRef<HTMLSpanElement>(null);
-  const entranceRef = useRef<HTMLSpanElement>(null);
-  const holeRef = useRef<HTMLSpanElement>(null);
   const previousAnchor = useRef('home');
   const buttonRef = useRef<HTMLButtonElement>(null);
   const bubbleRef = useRef<HTMLSpanElement>(null);
@@ -93,7 +81,6 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
   const look = useRef<[number, number]>([0, 0]);
   const [restless, setRestless] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const skin = useRobotSkin();
   const { isPlaying, playbackRequested } = useGlobalAudioPlayer();
   const [heardMusic, setHeardMusic] = useState(false);
   const musicActive = isPlaying || (playbackRequested && heardMusic);
@@ -116,34 +103,19 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
   const explain = useCallback((text: string | null, announce = false) => {
     setSpeech(previous => text ? { text: text.toLocaleLowerCase(), announce, context: true } : previous?.context ? null : previous);
   }, []);
-  const { x: positionX, y: positionY, mounted, active, anchor, departing, departureMs } = useRobotGuide({
-    home: rootRef, stage: stageRef, enabled: draggable, grabbed: held || carried || dressing, playing: musicActive,
-    reducedMotion, explain, portalMs: skin === 'pixel' ? PIXEL_PORTAL_MS : undefined,
+  const { x: positionX, y: positionY, mounted, active, anchor, departing } = useRobotGuide({
+    home: rootRef, stage: stageRef, enabled: draggable, grabbed: held || carried, playing: musicActive,
+    reducedMotion, explain,
   });
-  const shownSpeech = !dressing && !departing && visibleSpeech === speech ? visibleSpeech : null;
+  const shownSpeech = !departing && visibleSpeech === speech ? visibleSpeech : null;
 
+  // The robot's drawing has a portal of its own: leaving follows `departing`, and arriving
+  // starts here, once the robot is at its new perch.
   useLayoutEffect(() => {
     const changed = previousAnchor.current !== anchor;
     previousAnchor.current = anchor;
-    const entrance = entranceRef.current;
-    const hole = holeRef.current;
-    if ((!changed && !departing) || !active || reducedMotion || held || carried || !entrance || !hole) return;
-
-    // Leave through the upper hole before changing perches; emerge from below.
-    // The button stays mounted so keyboard focus survives both animations.
-    // The pixel face draws its own portal: leaving follows `departing`,
-    // arriving starts here, once the robot is at its new perch.
-    if (skin === 'pixel') {
-      if (!departing) setArrival(Date.now());
-      return;
-    }
-    const emerge = entrance.animate([
-      robotPortalPose(0, departing), robotPortalPose(1, departing),
-    ], { duration: departing ? departureMs : 260, easing: 'cubic-bezier(.2, .7, .3, 1)', fill: departing ? 'forwards' : 'none' });
-    const opening = hole.animate(robotHoleFrames,
-      { duration: departing ? departureMs : 380, easing: 'ease-out' });
-    return () => { emerge.cancel(); opening.cancel(); };
-  }, [anchor, active, reducedMotion, held, carried, departing, departureMs, skin]);
+    if (changed && !departing && active && !reducedMotion && !held && !carried) setArrival(Date.now());
+  }, [anchor, active, reducedMotion, held, carried, departing]);
 
   useEffect(() => {
     if (arrival === null) return;
@@ -175,8 +147,8 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
     speak(lines[cue][index % lines[cue].length], announce, announce || cue === 'wake');
   }, [speak]);
 
-  // Pixel skin: when left alone at home, pick a new activity every so often.
-  const idleAtHome = skin === 'pixel' && draggable && active && !dressing && !reducedMotion && anchor === 'home'
+  // When left alone at home, pick a new activity every so often.
+  const idleAtHome = draggable && active && !reducedMotion && anchor === 'home'
     && !departing && !attentive && !focused && !held && !carried && !gesture && !musicActive && !sleeping;
   useEffect(() => {
     if (!idleAtHome || activity) return;
@@ -193,8 +165,8 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
 
   // Being handled, dancing or leaving interrupts whatever it was doing.
   useEffect(() => {
-    if (skin !== 'pixel' || dressing || held || carried || gesture || musicActive || departing || !active) setActivity(null);
-  }, [skin, dressing, held, carried, gesture, musicActive, departing, active]);
+    if (held || carried || gesture || musicActive || departing || !active) setActivity(null);
+  }, [held, carried, gesture, musicActive, departing, active]);
 
   // A safety net in case the face never reports the end (e.g. off screen).
   useEffect(() => {
@@ -261,9 +233,8 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
       }
       const left = Math.max(8, Math.min(center - width / 2, window.innerWidth - width - 8));
       const below = face.top < height + 16;
-      // The pixel bubble's tail is shorter, so it can sit a little closer;
-      // activities (flips, lasers, a bubble of their own) need headroom.
-      const gap = (root.dataset.skin === 'pixel' ? 5 : 8) + (root.dataset.expression?.startsWith('activity:') ? 12 : 0);
+      // Activities (flips, lasers, a bubble of their own) need headroom.
+      const gap = 5 + (root.dataset.expression?.startsWith('activity:') ? 12 : 0);
       bubble.style.left = `${left - origin.left}px`;
       bubble.style.top = `${(below ? face.bottom + gap : face.top - height - gap) - origin.top}px`;
       bubble.style.setProperty('--robot-speech-tail', `${Math.max(12, Math.min(center - left, width - 12))}px`);
@@ -300,11 +271,11 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
 
   useEffect(() => {
     setSleeping(false);
-    if (!draggable || !active || dressing || attentive || focused || held || carried || gesture || musicActive || anchor === 'guide') return;
-    // The pixel robot keeps itself busy with activities before dozing off.
-    const timer = window.setTimeout(() => setSleeping(true), skin === 'pixel' ? 40_000 : 12_000);
+    if (!draggable || !active || attentive || focused || held || carried || gesture || musicActive || anchor === 'guide') return;
+    // The robot keeps itself busy with activities before dozing off.
+    const timer = window.setTimeout(() => setSleeping(true), 40_000);
     return () => window.clearTimeout(timer);
-  }, [draggable, active, dressing, attentive, focused, held, carried, gesture, musicActive, anchor, skin, restless]);
+  }, [draggable, active, attentive, focused, held, carried, gesture, musicActive, anchor, restless]);
 
   // The eyes follow the cursor anywhere on the page. Moving it also keeps
   // the robot awake; it only dozes off once the cursor has been still.
@@ -322,10 +293,7 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
       const dy = y - (face.top + face.height / 2);
       // Full deflection from 60px away; closer in, the eyes drift to the centre.
       const reach = Math.max(Math.hypot(dx, dy), 60);
-      const next: [number, number] = [Math.round(dx / reach * 2), Math.max(-1, Math.min(1, Math.round(dy / reach * 1.6)))];
-      look.current = next;
-      stageRef.current?.style.setProperty('--robot-look-x', `${next[0] * 2.5}px`);
-      stageRef.current?.style.setProperty('--robot-look-y', `${next[1] * 2.5}px`);
+      look.current = [Math.round(dx / reach * 2), Math.max(-1, Math.min(1, Math.round(dy / reach * 1.6)))];
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     const move = (event: PointerEvent) => {
@@ -379,23 +347,6 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
     };
   }, [held, carried, say, dragControls]);
 
-  // Pointing at the wardrobe gets a remark, so its link to the robot is clear.
-  useEffect(() => {
-    if (!eyeing) return;
-    setSleeping(false);
-    say('wardrobe');
-  }, [eyeing, say]);
-
-  // A new look: a happy little wiggle and a word about it.
-  useEffect(() => {
-    if (dressedAt === null) return;
-    setSleeping(false);
-    setGesture('happy');
-    say(skin === 'pixel' ? 'dressedPixel' : 'dressedClassic', true);
-    // Only a new change of clothes should trigger this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dressedAt]);
-
   useEffect(() => {
     if (!active || !gesture) return;
     const timer = window.setTimeout(() => setGesture(null), gestureMs(gesture));
@@ -413,7 +364,7 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
   }, [active, reducedMotion, dragControls, dragX, dragY]);
 
 
-  const expression = !active || !draggable || departing || dressing ? 'idle'
+  const expression = !active || !draggable || departing ? 'idle'
     : carried ? 'carried' : held ? 'pressed'
     : gesture ?? (anchor === 'guide' ? 'idle' : musicActive ? 'music'
       : activity ? `activity:${activity}` : sleeping ? 'sleeping' : 'idle');
@@ -423,7 +374,7 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
     setActivity(null);
     setGesture(current => current?.startsWith('play:') ? null : current);
   }, []);
-  const portal = skin !== 'pixel' || !active || reducedMotion ? null
+  const portal = !active || reducedMotion ? null
     : departing ? 'leaving' : arrival !== null ? 'arriving' : null;
 
   const robot = (
@@ -431,10 +382,9 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
       className={`minimal-footer-robot-gallery${draggable && mounted ? ' minimal-robot-companion' : ''}`}
       data-active={active} data-anchor={anchor} data-departing={departing}
       style={draggable && mounted ? { left: positionX, top: positionY } : undefined}
-      data-expression={expression} data-skin={skin} data-portal={portal ? '' : undefined} aria-hidden={draggable ? undefined : true}>
-      {draggable && <span ref={holeRef} className="minimal-robot-hole" aria-hidden="true" />}
+      data-expression={expression} data-portal={portal ? '' : undefined} aria-hidden={draggable ? undefined : true}>
       {draggable ? (
-        <span ref={entranceRef} className="minimal-robot-entrance">
+        <span className="minimal-robot-entrance">
           <motion.button
             ref={buttonRef}
             type="button"
@@ -489,7 +439,7 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
             }}
             onDragTransitionEnd={() => {
               setCarried(false);
-              if (skin === 'pixel' && !reducedMotion) setActivity('dizzy');
+              if (!reducedMotion) setActivity('dizzy');
             }}
             onClick={(event) => {
               if (event.detail > 0 && suppressClick.current) return;
@@ -497,30 +447,32 @@ export default function FooterRobotMark({ draggable = true, dressing = false, dr
               taps.current = [...taps.current.filter(at => now - at < POKE_WINDOW_MS), now];
               if (taps.current.length >= POKES) {
                 taps.current = [];
-                setGesture(skin === 'pixel' ? 'play:angry' : 'surprised');
+                setGesture('play:angry');
                 say('angry', true);
                 return;
               }
-              const cycle = gestures[skin];
-              const next = cycle[nextGesture.current % cycle.length];
+              const next = gestures[nextGesture.current % gestures.length];
               setGesture(next);
               if (!silent.has(next)) say(next.replace('play:', '') as SpeechCue, true);
               nextGesture.current += 1;
             }}
           >
-            <RobotSkinReveal skin={skin} reducedMotion={reducedMotion} expression={expression} portal={portal} portalKey={arrival} onActivityEnd={endActivity} look={look} />
-            <RobotEffects mode={expression} skin={skin} />
+            {/* (Nothing of it is in the prerendered page.) */}
+            {mounted && <Suspense>
+              <PixelRobotFace expression={expression} portal={portal} portalKey={arrival} onActivityEnd={endActivity} look={look} />
+              <PixelEffects mode={expression} />
+            </Suspense>}
           </motion.button>
         </span>
       ) : (
         <span className="minimal-robot-option">
-          <RobotFace />
+          <Suspense><PixelRobotFace expression="idle" portal={null} portalKey={null} /></Suspense>
         </span>
       )}
       {draggable && <>
         {active && shownSpeech && (
           <span key={shownSpeech.text} ref={bubbleRef} className="minimal-robot-speech" aria-hidden="true">
-            <RobotSpeech text={shownSpeech.text} skin={skin} />
+            <Suspense><PixelSpeech text={shownSpeech.text} /></Suspense>
           </span>
         )}
         <span className="minimal-hidden-nav" role="status" aria-live="polite" aria-atomic="true">

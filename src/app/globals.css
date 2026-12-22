@@ -771,7 +771,7 @@ input {
 .minimal-footer-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 
 .minimal-footer p {
@@ -807,23 +807,6 @@ input {
   position: absolute;
   inset: 0;
   transform-origin: 50% 100%;
-}
-
-.minimal-robot-hole {
-  position: absolute;
-  left: -1px;
-  top: 19px;
-  width: 30px;
-  height: 5px;
-  border-radius: 50%;
-  background: #555551;
-  box-shadow: inset 0 2px 2px rgb(0 0 0 / .2), 0 0 0 2px rgb(0 0 0 / .035);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.minimal-robot-companion[data-departing='true'] .minimal-robot-hole {
-  top: -6px;
 }
 
 .minimal-robot-companion .minimal-robot-button {
@@ -869,73 +852,39 @@ input {
   position: absolute;
   z-index: 3;
   width: max-content;
-  max-width: min(176px, calc(100vw - 16px));
-  padding: 7px 11px;
-  border: 1px solid #e7e7e3;
-  border-radius: 20px;
-  background: #fdfdfc;
-  box-shadow: 0 3px 12px rgb(0 0 0 / 0.04);
-  color: #666;
-  font: 460 11px/1.4 var(--font-geist-sans), sans-serif;
-  text-align: center;
-  overflow-wrap: anywhere;
+  line-height: 0;
   pointer-events: none;
-  animation: minimalRobotSpeak 160ms ease-out both;
+  animation: minimalRobotSpeak 160ms steps(2, end) both;
 }
 
-.minimal-robot-word {
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.minimal-robot-letter {
-  display: inline-block;
-  animation: minimalRobotLetter 240ms ease-out both;
-}
-
-@keyframes minimalRobotLetter {
-  from { opacity: 0; filter: blur(3px); transform: translateY(2px); }
-  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+.minimal-robot-speech canvas {
+  display: block;
+  image-rendering: pixelated;
 }
 
 .minimal-robot-speech::after {
   content: '';
   position: absolute;
   left: var(--robot-speech-tail);
-  bottom: -4px;
-  width: 6px;
-  height: 6px;
-  border-right: 1px solid #e7e7e3;
-  border-bottom: 1px solid #e7e7e3;
-  background: #fdfdfc;
-  transform: translateX(-50%) rotate(45deg);
+  bottom: -3px;
+  width: 9px;
+  height: 4.5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 3' shape-rendering='crispEdges'%3E%3Cpath fill='%23dfdfda' d='M0 0h1v1H0zM5 0h1v1H5zM1 1h1v1H1zM4 1h1v1H4zM2 2h2v1H2z'/%3E%3Cpath fill='%23fdfdfc' d='M1 0h4v1H1zM2 1h2v1H2z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transform: translateX(-50%);
 }
 
 .minimal-robot-speech[data-side='below']::after {
-  top: -3px;
+  top: -4px;
   bottom: auto;
-  transform: translateX(-50%) rotate(225deg);
+  transform: translateX(-50%) rotate(180deg);
 }
 
 .minimal-robot-speech[data-side='left']::after {
   top: var(--robot-speech-tail);
-  right: -4px;
+  right: -5.25px;
   bottom: auto;
   left: auto;
-  transform: translateY(-50%) rotate(-45deg);
-}
-
-.minimal-robot-option > svg,
-.robot-skin-layer > svg {
-  display: block;
-  width: 28px;
-  height: 21px;
-  fill: none;
-  overflow: visible;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.22;
+  transform: translateY(-50%) rotate(-90deg);
 }
 
 .minimal-robot-pixel {
@@ -945,9 +894,8 @@ input {
   height: 21px;
 }
 
-/* Chunky pixels at the classic face's size: one art pixel is 1.5 CSS pixels
-   (3 device pixels on retina), so the 14×8 body covers 21×12px, like the
-   classic shell. The rest of the canvas is room for effects. */
+/* Chunky pixels: one art pixel is 1.5 CSS pixels (3 device pixels on retina),
+   so the 14×8 body covers 21×12px. The rest of the canvas is room for effects. */
 .minimal-robot-pixel canvas {
   position: absolute;
   left: -10px;
@@ -967,94 +915,14 @@ input {
   pointer-events: none;
 }
 
-/* Pixel skin: the bubble and effects around the robot become pixel art too
-   and move in steps; the face canvas draws its own portal. */
-.minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-hole {
-  display: none;
-}
-
 .minimal-footer-robot-gallery[data-portal] .minimal-robot-effects {
   visibility: hidden;
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-speech {
-  max-width: none;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  line-height: 0;
-  animation-timing-function: steps(2, end);
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-speech canvas {
-  display: block;
-  image-rendering: pixelated;
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-speech::after {
-  bottom: -3px;
-  width: 9px;
-  height: 4.5px;
-  border: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 3' shape-rendering='crispEdges'%3E%3Cpath fill='%23dfdfda' d='M0 0h1v1H0zM5 0h1v1H5zM1 1h1v1H1zM4 1h1v1H4zM2 2h2v1H2z'/%3E%3Cpath fill='%23fdfdfc' d='M1 0h4v1H1zM2 1h2v1H2z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-  transform: translateX(-50%);
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-speech[data-side='below']::after {
-  top: -4px;
-  bottom: auto;
-  transform: translateX(-50%) rotate(180deg);
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-speech[data-side='left']::after {
-  top: var(--robot-speech-tail);
-  right: -5.25px;
-  bottom: auto;
-  left: auto;
-  transform: translateY(-50%) rotate(-90deg);
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-effects svg {
-  display: block;
-  overflow: visible;
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .robot-sleep > span {
-  top: 4px;
-  left: 34px;
-  animation-name: pixelRobotDream;
-  animation-timing-function: steps(8, end);
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .robot-music > span {
-  top: 6px;
-  left: 1px;
-  animation-name: pixelRobotNote;
-  animation-timing-function: steps(8, end);
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .robot-music > span:nth-of-type(2) { left: 36px; }
-.minimal-footer-robot-gallery[data-skin='pixel'] .robot-music > span:nth-of-type(3) { left: 33px; }
-.minimal-footer-robot-gallery[data-skin='pixel'] .robot-music > span:nth-of-type(4) { left: 3px; }
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .robot-sweat svg {
-  left: 3px;
-  width: 4.5px;
-  height: 4.5px;
-  animation-name: pixelRobotSweat;
-  animation-timing-function: steps(4, end);
-}
-
-.minimal-footer-robot-gallery[data-skin='pixel'] .robot-sweat svg:nth-child(n+4) {
-  left: 35px;
 }
 
 /* Below 2× screens, 1.5px pixels can't land on whole device pixels. */
 @media (max-resolution: 1.5dppx) {
   .minimal-robot-pixel canvas,
-  .minimal-footer-robot-gallery[data-skin='pixel'] .minimal-robot-speech canvas {
+  .minimal-robot-speech canvas {
     image-rendering: auto;
   }
 }
@@ -1077,216 +945,56 @@ input {
   100% { opacity: 0; transform: translate(var(--drop-x), var(--drop-y)); }
 }
 
-.minimal-robot-head-follow,
-.minimal-robot-eyes,
-.minimal-robot-expression,
-.minimal-robot-blink {
-  transform-box: fill-box;
-  transform-origin: center center;
-}
-
-.minimal-robot-shell {
-  fill: rgba(0, 0, 0, 0.026);
-  stroke: none;
-}
-
-.minimal-robot-screen {
-  fill: rgba(0, 0, 0, 0.7);
-  stroke: none;
-}
-
-.minimal-robot-eyes rect {
-  fill: #fdfdfc;
-  stroke: none;
-  transform-box: fill-box;
-  transform-origin: center center;
-  transition: transform 180ms ease;
-}
-
-.minimal-robot-expression {
-  transition: transform 220ms ease;
-}
-
-.minimal-robot-blink {
-  animation: minimalRobotBlink 5.4s ease-in-out infinite;
-}
-
-.minimal-footer-robot-gallery[data-expression='wink'] .minimal-robot-expression {
-  transform: rotate(-7deg);
-}
-
-.minimal-footer-robot-gallery[data-expression='wink'] .minimal-robot-eyes rect:first-child {
-  transform: scaleY(0.08);
-}
-
-.minimal-footer-robot-gallery[data-expression='happy'] .minimal-robot-expression {
-  transform: translateY(-2px) rotate(5deg);
-}
-
-.minimal-footer-robot-gallery[data-expression='happy'] .minimal-robot-eyes rect:first-child {
-  transform: rotate(-12deg) scaleY(0.35);
-}
-
-.minimal-footer-robot-gallery[data-expression='happy'] .minimal-robot-eyes rect:last-child {
-  transform: rotate(12deg) scaleY(0.35);
-}
-
-.minimal-footer-robot-gallery[data-expression='surprised'] .minimal-robot-expression {
-  transform: translateY(-1px) rotate(-5deg) scale(1.08);
-}
-
-.minimal-footer-robot-gallery:is([data-expression='surprised'], [data-expression='carried']) .minimal-robot-eyes rect {
-  transform: scale(1.2);
-}
-
-.minimal-footer-robot-gallery[data-expression='sleeping'] .minimal-robot-expression {
-  animation: minimalRobotBreathe 2.6s ease-in-out infinite;
-}
-
-.minimal-footer-robot-gallery[data-expression='sleeping'] .minimal-robot-eyes rect {
-  transform: scaleY(0.18);
-}
-
-.minimal-footer-robot-gallery[data-expression='music'] .minimal-robot-expression {
-  animation: minimalRobotDance 900ms ease-in-out infinite;
-}
-
-.minimal-footer-robot-gallery[data-expression='pressed'] .minimal-robot-expression {
-  transform: scale(1.1, 0.8);
-  transition: transform 120ms ease-out;
-}
-
-.minimal-footer-robot-gallery[data-expression='pressed'] .minimal-robot-eyes rect {
-  transform: scaleY(0.25);
-}
-
-/* Resting eyes follow the cursor; FooterRobotMark sets the offsets. */
-.minimal-footer-robot-gallery .minimal-robot-eyes {
-  transition: translate 160ms ease-out;
-}
-
-.minimal-footer-robot-gallery[data-expression='idle'] .minimal-robot-eyes {
-  translate: var(--robot-look-x, 0) var(--robot-look-y, 0);
-}
-
-.minimal-footer-robot-gallery[data-expression='carried'] .minimal-robot-expression {
-  animation: minimalRobotShake 180ms ease-in-out infinite;
-}
-
+/* What it gives off, in pixels and moving in steps. */
 .minimal-robot-effects {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  font: 500 12px/1 var(--font-geist-sans), sans-serif;
 }
+
+.minimal-robot-effects svg { display: block; overflow: visible; }
 
 .robot-sleep > span {
   position: absolute;
-  top: 5px;
-  left: 32px;
-  color: #8e8e91;
+  top: 4px;
+  left: 34px;
   opacity: 0;
-  animation: minimalRobotDream 2.6s ease-out infinite;
+  animation: pixelRobotDream 2.6s steps(8, end) infinite;
 }
 
 .robot-sleep > span:nth-of-type(2) { animation-delay: 850ms; }
 .robot-sleep > span:nth-of-type(3) { animation-delay: 1700ms; }
 
-.robot-sleep-halo,
-.robot-music-ring {
-  position: absolute;
-  left: 8px;
-  bottom: 5px;
-  width: 28px;
-  height: 5px;
-  border-radius: 50%;
-  background: rgb(145 139 214 / .1);
-  animation: minimalRobotHalo 2.6s ease-in-out infinite;
-}
-
-.robot-music-ring {
-  border: 1px solid rgb(145 139 214 / .4);
-  background: transparent;
-  animation: minimalRobotBeat 900ms ease-out infinite;
-}
-
 .robot-music > span {
   position: absolute;
-  top: 7px;
-  left: 2px;
-  color: #918bd6;
-  font-size: 14px;
+  top: 6px;
+  left: 1px;
   opacity: 0;
   --note-x: -10px;
-  animation: minimalRobotNote 1.8s ease-out infinite;
+  animation: pixelRobotNote 1.8s steps(8, end) infinite;
 }
 
-.robot-music > span:nth-of-type(2) { left: 33px; --note-x: 12px; animation-delay: 450ms; }
-.robot-music > span:nth-of-type(3) { left: 30px; --note-x: 7px; font-size: 10px; animation-delay: 900ms; }
-.robot-music > span:nth-of-type(4) { left: 5px; --note-x: -14px; animation-delay: 1350ms; }
+.robot-music > span:nth-of-type(2) { left: 36px; --note-x: 12px; animation-delay: 450ms; }
+.robot-music > span:nth-of-type(3) { left: 33px; --note-x: 7px; animation-delay: 900ms; }
+.robot-music > span:nth-of-type(4) { left: 3px; --note-x: -14px; animation-delay: 1350ms; }
 
 .robot-sweat svg {
   position: absolute;
   top: 12px;
-  left: 5px;
-  width: 5px;
-  height: 8px;
-  fill: #91b4cc;
-  stroke: none;
+  left: 3px;
+  width: 4.5px;
+  height: 4.5px;
   opacity: 0;
   --drop-x: -13px;
   --drop-y: -10px;
-  --drop-angle: -45deg;
-  animation: minimalRobotSweat 650ms ease-out infinite;
+  animation: pixelRobotSweat 650ms steps(4, end) infinite;
 }
 
-.robot-sweat svg:nth-child(2) { top: 20px; --drop-y: 0px; --drop-angle: -70deg; animation-delay: 130ms; }
-.robot-sweat svg:nth-child(3) { top: 25px; --drop-y: 9px; --drop-angle: -100deg; animation-delay: 260ms; }
-.robot-sweat svg:nth-child(n+4) { left: 34px; --drop-x: 13px; --drop-angle: 45deg; animation-delay: 65ms; }
-.robot-sweat svg:nth-child(5) { top: 20px; --drop-y: 0px; --drop-angle: 70deg; animation-delay: 195ms; }
-.robot-sweat svg:nth-child(6) { top: 25px; --drop-y: 9px; --drop-angle: 100deg; animation-delay: 325ms; }
-
-@keyframes minimalRobotSweat {
-  0% { opacity: 0; transform: rotate(var(--drop-angle)) scale(.3); }
-  20% { opacity: .9; }
-  100% { opacity: 0; transform: translate(var(--drop-x), var(--drop-y)) rotate(var(--drop-angle)) scale(.8); }
-}
-
-@keyframes minimalRobotShake {
-  0%, 100% { transform: translateX(-1px) rotate(-7deg) scale(1.06); }
-  50% { transform: translateX(1px) rotate(7deg) scale(1.06); }
-}
-
-@keyframes minimalRobotDream {
-  0% { opacity: 0; transform: translate(0, 0) scale(.65); }
-  25% { opacity: .7; }
-  100% { opacity: 0; transform: translate(13px, -22px) scale(1.1); }
-}
-
-@keyframes minimalRobotBreathe {
-  0%, 100% { transform: translateY(2px) rotate(-4deg) scale(.98); }
-  50% { transform: translateY(1px) rotate(-4deg) scale(1.03); }
-}
-
-@keyframes minimalRobotHalo {
-  0%, 100% { opacity: .4; transform: scaleX(.8); }
-  50% { opacity: .8; transform: scaleX(1.05); }
-}
-
-@keyframes minimalRobotBeat {
-  from { opacity: .6; transform: scale(.6); }
-  to { opacity: 0; transform: scale(1.5); }
-}
-
-@keyframes minimalRobotNote {
-  0% { opacity: 0; transform: translate(0, 0) rotate(-10deg) scale(.6); }
-  20% { opacity: .8; }
-  100% { opacity: 0; transform: translate(var(--note-x), -24px) rotate(12deg) scale(1); }
-}
-
-.minimal-footer-robot-gallery:not([data-expression='idle']):not([data-expression='music']) .minimal-robot-blink {
-  animation: none;
-}
+.robot-sweat svg:nth-child(2) { top: 20px; --drop-y: 0px; animation-delay: 130ms; }
+.robot-sweat svg:nth-child(3) { top: 25px; --drop-y: 9px; animation-delay: 260ms; }
+.robot-sweat svg:nth-child(n+4) { left: 35px; --drop-x: 13px; animation-delay: 65ms; }
+.robot-sweat svg:nth-child(5) { top: 20px; --drop-y: 0px; animation-delay: 195ms; }
+.robot-sweat svg:nth-child(6) { top: 25px; --drop-y: 9px; animation-delay: 325ms; }
 
 .minimal-footer-robot-gallery[data-active='false'] * {
   animation-play-state: paused;
@@ -1300,23 +1008,6 @@ input {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
-}
-
-@keyframes minimalRobotBlink {
-  0%, 88%, 92%, 100% {
-    transform: scaleY(1);
-  }
-
-  90% {
-    transform: scaleY(0.08);
-  }
-}
-
-@keyframes minimalRobotDance {
-  0%, 100% { transform: translate(-1px, 0) rotate(-10deg); }
-  25% { transform: translate(0, -3px) rotate(0) scale(1.04, .97); }
-  50% { transform: translate(1px, 0) rotate(10deg); }
-  75% { transform: translate(0, -2px) rotate(0) scale(.97, 1.04); }
 }
 
 @keyframes minimalRobotSpeak {
@@ -1392,10 +1083,6 @@ input {
 
   .minimal-robot-button {
     touch-action: manipulation;
-  }
-
-  .minimal-footer-robot-gallery .minimal-robot-expression {
-    transform: none;
   }
 
   .minimal-robot-effects > span,
@@ -1813,17 +1500,9 @@ a.index-row:is(:hover, :focus-visible) { color: #111; }
 .tab-bar { display: none; }
 .record-shelf { display: none; }
 
-/* A record: its cover, with the disc coming out of the sleeve while it plays. */
 @keyframes spin { to { rotate: 1turn; } }
-.record-disc {
-  position: absolute; inset: 4%; border-radius: 50%;
-  background: radial-gradient(circle, #d9d9d4 0 2.5%, transparent 3% 30%, rgb(255 255 255 / .07) 31% 32%, transparent 33% 41%, rgb(255 255 255 / .07) 42% 43%, transparent 44%),
-    radial-gradient(circle, transparent 0 16.5%, #151515 17%), var(--label) center / 34% no-repeat, #151515;
-  transition: translate 500ms cubic-bezier(.2, .8, .2, 1);
-  animation: spin 3.6s linear infinite paused;
-}
-[data-spinning] > * > .record-disc, img[data-spinning] { animation-play-state: running; }
-@media (prefers-reduced-motion: reduce) { .record-disc, .mini-player img { animation: none; } }
+img[data-spinning] { animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .mini-player img { animation: none !important; } }
 
 .mini-player { box-sizing: border-box; display: flex; align-items: center; width: 240px; height: 52px; margin-bottom: 8px; padding: 0 6px 0 7px; border-radius: 26px; background: rgb(236 236 233 / .74); box-shadow: 0 6px 24px rgb(0 0 0 / .08), inset 0 0 0 .5px rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); pointer-events: auto; }
 .mini-player button, .record-sheet button { display: flex; align-items: center; padding: 0; border: 0; background: none; color: #111; font: inherit; text-align: left; -webkit-tap-highlight-color: transparent; }
@@ -1882,17 +1561,34 @@ a.index-row:is(:hover, :focus-visible) { color: #111; }
 
   .tab-bar { position: fixed; inset: auto 0 max(14px, env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
 
-  /* The records on the index: as big as the room left lets them be, passed with a finger. */
-  .record-shelf { display: grid; grid-template-rows: minmax(0, 150px) auto; align-content: start; gap: 8px; height: 100%; }
-  .record-shelf ul { display: flex; gap: 10px; margin-right: -20px; padding-right: 20px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
-  .record-shelf li { flex: none; aspect-ratio: 1; scroll-snap-align: start; transition: aspect-ratio 500ms cubic-bezier(.2, .8, .2, 1); }
-  .record-shelf li[data-active] { aspect-ratio: 1.42; }
-  .record-shelf button { position: relative; display: block; aspect-ratio: 1; height: 100%; padding: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
-  .record-shelf img { position: relative; display: block; width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 1px 0 rgb(0 0 0 / .06); object-fit: cover; }
-  .record-shelf [data-active] .record-disc { translate: 42% 0; }
-  .record-shelf p { overflow: hidden; color: #8b8b87; font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
-  .record-shelf strong { color: #111; }
-  .index-section.index-section-playing { align-items: stretch; }
+  /*
+   * The records on the index, as the iPod's Cover Flow: as big as the room left lets them be. A record
+   * takes half a cover of the row, so the ones at the sides overlap. Each cover turns as its button
+   * crosses the middle of the row, and lies still at its side of it.
+   */
+  .index-section.index-section-playing { grid-template-columns: minmax(0, 1fr); align-items: stretch; margin-inline: -20px; }
+  .index-section-playing h2 { position: absolute; clip-path: inset(50%); }
+  .record-shelf { display: grid; grid-template-rows: minmax(0, 200px) auto; align-content: center; height: 100%; }
+  .record-shelf ul { position: relative; display: flex; box-sizing: border-box; min-height: 0; padding: 4px 50% 34px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .record-shelf li { position: relative; flex: none; height: 100%; aspect-ratio: .5; scroll-snap-align: center; animation: front linear both; animation-timeline: view(inline); }
+  .record-shelf button { position: absolute; inset: 0 -50%; padding: 0; border: 0; background: none; pointer-events: none; -webkit-tap-highlight-color: transparent; view-timeline: --cover inline; view-timeline-inset: 50%; }
+  .record-shelf img { display: block; width: 100%; height: 100%; border-radius: 2px; object-fit: cover; pointer-events: auto; -webkit-box-reflect: below 2px linear-gradient(transparent 62%, rgb(0 0 0 / .28)); animation: flow linear both; animation-timeline: --cover; }
+  @keyframes front { 0%, 100% { z-index: 0; } 50% { z-index: 100; } }
+  @keyframes flow {
+    0% { transform: perspective(420px) translate3d(26%, 0, -60px) rotateY(-58deg); }
+    50% { transform: perspective(420px); }
+    100% { transform: perspective(420px) translate3d(-26%, 0, -60px) rotateY(58deg); }
+  }
+  .record-shelf p { position: relative; z-index: 1; display: grid; justify-items: center; margin-top: -26px; padding-inline: 20px; color: #8b8b87; font-size: 13px; line-height: 17px; }
+  .record-shelf p > * { max-width: 100%; }
+  .record-shelf p span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .record-shelf strong { display: flex; align-items: center; gap: 5px; color: #111; font-size: 15px; line-height: 20px; }
+  .record-shelf svg { flex: none; width: 12px; height: 12px; }
+  .record-shelf progress { appearance: none; width: 120px; height: 2px; margin-top: 6px; border: 0; border-radius: 1px; background: #e6e6e2; overflow: hidden; }
+  .record-shelf ::-webkit-progress-bar { background: #e6e6e2; }
+  .record-shelf ::-webkit-progress-value { background: #111; }
+  .record-shelf ::-moz-progress-bar { background: #111; }
+  @media (max-height: 600px) { .record-shelf :is(p > span, progress) { display: none; } }
   .tab-bar > div { position: relative; isolation: isolate; display: flex; padding: 4px; border-radius: 30px; background: rgb(236 236 233 / .74); box-shadow: 0 6px 24px rgb(0 0 0 / .08), inset 0 0 0 .5px rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); pointer-events: auto; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   .tab-bar a { position: relative; font-family: var(--font-geist-sans), sans-serif; display: grid; place-items: center; width: 116px; height: 48px; color: #77776f; font-size: 15px; font-weight: 500; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .tab-bar a[aria-selected='true'] { color: #111; }

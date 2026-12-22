@@ -1,5 +1,4 @@
-// Pixel-art versions of the footer robot's face, effects and speech bubble.
-// Loaded only when the visitor picks the pixel skin.
+// The footer robot's face, effects and speech bubble, in pixel art.
 import { useCallback, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { drawFace, drawPortal, FPS, G, H, PORTAL_FRAMES, W } from '../robot/sprites';
 import { PIXEL_PORTAL_MS, type PixelPortal } from './robotAnimation';
@@ -108,7 +107,7 @@ export function PixelEffects({ mode }: { mode: string }) {
 
 export function PixelSpeech({ text }: { text: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  // Same width limit as the classic bubble (176px).
+  // At most 176px wide.
   const layout = useMemo(() => layoutBubble(text, Math.floor(176 / TEXT_PIXEL)), [text]);
 
   useEffect(() => {
@@ -123,7 +122,7 @@ export function PixelSpeech({ text }: { text: string }) {
       draw(total);
       return;
     }
-    // Type letters in at the classic bubble's 24ms per letter.
+    // Type letters in at 24ms per letter.
     const start = performance.now();
     let raf = 0;
     const tick = (now: number) => {

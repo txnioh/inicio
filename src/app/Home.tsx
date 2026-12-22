@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { IndexRow, IndexSection } from './components/IndexSection';
+import FooterRobotMark from './components/FooterRobotMark';
 import InkWritingLink from './components/InkWritingLink';
 import LocalTime from './components/LocalTime';
 import Loupe from './components/Loupe';
-import RobotWardrobe from './components/RobotWardrobe';
 import RecordShelf from './components/RecordShelf';
 import { VinylPlayer } from './components/VinylPlayer';
 import { projects } from './projects';
@@ -58,7 +58,7 @@ export default function Home() {
       </IndexSection>
 
       <footer className="minimal-footer">
-        <div className="minimal-footer-row"><p><LocalTime /> in Madrid, Spain</p><RobotWardrobe /></div>
+        <div className="minimal-footer-row"><p><LocalTime /> in Madrid, Spain</p><FooterRobotMark /></div>
       </footer>
     </main>
   );

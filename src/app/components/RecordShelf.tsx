@@ -1,29 +1,66 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGlobalAudioPlayer } from './GlobalAudioPlayer';
+import PlayerIcon from './PlayerIcon';
 
-/** A record's cover, small, as the label in the middle of its disc. */
-export const label = (cover: string) => ({ '--label': `url(${cover.replace('.webp', '-144.webp')})` }) as CSSProperties;
-
-/** On phones, the records side by side: a tap plays one, and a tap on the one playing pauses it. */
+/**
+ * On phones, the records as the iPod showed them. The row is one the browser scrolls, and the covers
+ * turn with it (globals.css). A tap brings a record to the front and plays it, or pauses it.
+ */
 export default function RecordShelf() {
-  const { tracks, activeTrack, activeTrackIndex, isPlaying, loadState, selectTrack, togglePlayback } = useGlobalAudioPlayer();
+  const { tracks, activeTrackIndex, currentTime, duration, isPlaying, loadState, selectTrack, togglePlayback } = useGlobalAudioPlayer();
+  const row = useRef<HTMLUListElement>(null);
+  const placed = useRef(false);
   const started = loadState !== 'idle';
+  // (Until one plays, the row stands at its middle, with records at both sides.)
+  const chosen = started ? activeTrackIndex : tracks.length >> 1;
+  const [front, setFront] = useState(chosen);
+  const current = started && front === activeTrackIndex;
+
+  // The record under the middle of the row is the one named below it.
+  useEffect(() => {
+    const covers = [...row.current!.children];
+    const middle = new IntersectionObserver(entries => {
+      for (const { isIntersecting, target } of entries) if (isIntersecting) setFront(covers.indexOf(target));
+    }, { root: row.current, rootMargin: '0px -50%' });
+    covers.forEach(cover => middle.observe(cover));
+    return () => middle.disconnect();
+  }, []);
+
+  const bring = (index: number, behavior: ScrollBehavior) => {
+    const list = row.current!;
+    const cover = list.children[index] as HTMLElement;
+    list.scrollTo({ left: cover.offsetLeft + cover.offsetWidth / 2 - list.clientWidth / 2, behavior });
+  };
+
+  // The record that plays comes to the front, also when it is the next one's turn.
+  useEffect(() => {
+    bring(chosen, placed.current ? 'smooth' : 'instant');
+    placed.current = true;
+  }, [chosen]);
+
   return (
-    <div className="record-shelf">
-      <ul>
+    <div className="record-shelf" data-robot-player="">
+      <ul ref={row}>
         {tracks.map((track, index) => {
           const active = started && index === activeTrackIndex;
           return (
-            <li key={track.id} data-active={active || undefined} data-spinning={(active && isPlaying) || undefined}>
-              <button type="button" aria-label={`${active && isPlaying ? 'Pause' : 'Play'} ${track.title}, ${track.artist}`} onClick={() => (active ? togglePlayback() : selectTrack(index))}>
-                <span className="record-disc" style={label(track.cover)} />
+            <li key={track.id}>
+              <button type="button" aria-label={`${active && isPlaying ? 'Pause' : 'Play'} ${track.title}, ${track.artist}`} onClick={() => {
+                bring(index, 'smooth');
+                if (active) togglePlayback();
+                else selectTrack(index);
+              }}>
                 <img src={track.cover} alt="" draggable={false} decoding="async" />
               </button>
             </li>
           );
         })}
       </ul>
-      <p aria-live="polite">{started ? <><strong>{activeTrack.title}</strong> {activeTrack.artist}</> : 'Tap a record to play it'}</p>
+      <p>
+        <strong><PlayerIcon name={current && isPlaying ? 'pause' : 'play'} /><span>{tracks[front].title}</span></strong>
+        <span>{tracks[front].artist}</span>
+        <progress aria-label="Track progress" max={duration || 1} value={current ? Math.min(currentTime, duration || 1) : 0} />
+      </p>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { PixelSprite } from '../components/PixelSprite';
-import { robotSkins, setRobotSkin, useRobotSkin } from '../components/robotSkin';
 import PixelText from '../trenes/PixelText';
 import { drawText, measure } from '../trenes/pixelType';
 import { drawBubble } from './pixelFont';
@@ -60,7 +59,6 @@ export default function Robot() {
   const bubble = useRef<HTMLCanvasElement>(null);
   const ruler = useRef<HTMLCanvasElement>(null);
   const counter = useRef<HTMLCanvasElement>(null);
-  const skin = useRobotSkin();
   const stageBox = useRef<HTMLDivElement>(null);
   const thumbs = useRef<(HTMLCanvasElement | null)[]>([]);
   const look = useRef<[number, number] | null>(null);
@@ -251,17 +249,6 @@ export default function Robot() {
             onPointerDown={scrub} aria-hidden="true" />
           <canvas ref={counter} className="robot-counter" width={COUNTER_W} height={8} aria-hidden="true" />
         </div>
-
-        <fieldset className="robot-skin" aria-label="Skin del robot de inicio">
-          <PixelText text="skin" unit={2} className="robot-skin-title" />
-          {robotSkins.map(option => (
-            <label key={option} data-on={skin === option || undefined}>
-              <input className="minimal-hidden-nav" type="radio" name="robot-skin" value={option}
-                checked={skin === option} onChange={() => setRobotSkin(option)} />
-              <PixelText text={`${skin === option ? '→ ' : ''}${option === 'pixel' ? 'pixel' : 'normal'}`} unit={2} />
-            </label>
-          ))}
-        </fieldset>
 
         <ul className="robot-grid">
           {animations.map((item, index) => (

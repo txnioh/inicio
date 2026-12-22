@@ -27,8 +27,6 @@
   .ink-article a:hover { text-decoration-color: currentColor; }
   .ink-sidebar a:hover, .ink-home-link:hover { color: #151512; }
 }
-.ink-home-link:active .minimal-robot-eyes rect { animation: ink-home-blink 140ms ease-in-out both; }
-@keyframes ink-home-blink { 0%, 100% { transform: scaleY(1); } 35%, 65% { transform: scaleY(.12); } }
 .ink-page :is(button, input, summary, a):focus-visible { outline: 2px solid #111; outline-offset: 3px; }
 .ink-skip { position: fixed; top: -80px; left: 20px; z-index: 10; padding: 12px; background: #fff; color: #111; }
 .ink-skip:focus { top: 12px; }
@@ -110,7 +108,6 @@
 @media (max-width: 360px) { .ink-svg-label { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) {
   .ink-page *, .ink-page *::before, .ink-page *::after { scroll-behavior: auto !important; }
-  .ink-home-link:active .minimal-robot-eyes rect { animation: none; }
   .ink-section-robot { transition: none; }
   .ink-button, .ink-button-icon, .ink-icon-layers path { transition: none; }
   .ink-button:is(:hover, :active) .ink-button-icon { transform: none; }

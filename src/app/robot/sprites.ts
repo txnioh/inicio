@@ -1,4 +1,4 @@
-// Pixel-art version of the footer robot (RobotFace): a round dark screen with
+// The footer robot, in pixel art: a round dark screen with
 // two pill eyes. It is drawn chunky, on a 32×24 grid with integer rectangles,
 // so the canvas can be scaled up with nearest-neighbour sampling.
 
