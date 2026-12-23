@@ -1562,6 +1562,8 @@ img[data-spinning] { animation-play-state: running; }
   @keyframes card { 0% { scale: .62; transform-origin: left; } 49.9% { transform-origin: left; } 50% { scale: 1; transform-origin: right; } 100% { scale: .62; transform-origin: right; } }
   .edge-glass { display: block; position: fixed; z-index: 1; width: 0; height: 0; max-width: none; pointer-events: none; }
 
+  /* The robot's notes float past the side of the screen, and would widen the page. */
+  html { overflow-x: clip; }
   .tab-bar { position: fixed; inset: auto 0 max(14px, env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
 
   /*
@@ -1584,14 +1586,16 @@ img[data-spinning] { animation-play-state: running; }
   }
   .record-shelf p { position: relative; z-index: 1; display: grid; justify-items: center; margin-top: -26px; padding-inline: 20px; color: #8b8b87; font-size: 12px; line-height: 16px; }
   .record-shelf p > * { max-width: 100%; }
-  .record-shelf p span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .record-shelf strong { display: flex; align-items: center; gap: 5px; color: #111; font-size: 14px; line-height: 19px; }
-  .record-shelf svg { flex: none; width: 12px; height: 12px; }
-  .record-shelf progress { appearance: none; width: 120px; height: 2px; margin-top: 6px; border: 0; border-radius: 1px; background: #e6e6e2; overflow: hidden; }
-  .record-shelf ::-webkit-progress-bar { background: #e6e6e2; }
-  .record-shelf ::-webkit-progress-value { background: #111; }
-  .record-shelf ::-moz-progress-bar { background: #111; }
-  @media (max-height: 600px) { .record-shelf :is(p > span, progress) { display: none; } }
+  .record-shelf p > :is(strong, span) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .record-shelf strong { background: linear-gradient(#111, #111) no-repeat #8b8b87; background-clip: text; -webkit-background-clip: text; color: transparent; font-size: 14px; line-height: 19px; transition: background-size 300ms linear; }
+  /* The button on the record at the front: it comes as the cover lies flat, and goes as it turns. */
+  .record-shelf-play { position: absolute; right: 7px; bottom: 7px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgb(255 255 255 / .94); box-shadow: 0 2px 8px rgb(0 0 0 / .22), 0 0 0 .5px rgb(0 0 0 / .08); color: #111; transition: scale 200ms cubic-bezier(.3, 0, .2, 1); animation: play linear both; animation-timeline: --cover; }
+  @keyframes play { 0%, 38% { opacity: 0; transform: scale(.7); } 50% { opacity: 1; transform: none; } 62%, 100% { opacity: 0; transform: scale(.7); } }
+  .record-shelf button:active .record-shelf-play { scale: .88; }
+  .record-shelf-play svg { grid-area: 1 / 1; width: 18px; height: 18px; transition: opacity 160ms, scale 220ms cubic-bezier(.3, 0, .2, 1); }
+  .record-shelf-play[data-playing] svg:first-child, .record-shelf-play:not([data-playing]) svg:last-child { opacity: 0; scale: .5; }
+  .record-shelf-play[data-loading]::after { content: ''; position: absolute; inset: 2px; border: 1.5px solid transparent; border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
+  @media (max-height: 600px) { .record-shelf p > span { display: none; } }
   .tab-bar > div { position: relative; isolation: isolate; display: flex; padding: 4px; border-radius: 30px; background: rgb(236 236 233 / .74); box-shadow: 0 6px 24px rgb(0 0 0 / .08), inset 0 0 0 .5px rgb(255 255 255 / .8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); pointer-events: auto; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   .tab-bar a { position: relative; font-family: var(--font-geist-sans), sans-serif; display: grid; place-items: center; width: 104px; height: 42px; color: #77776f; font-size: 14px; font-weight: 500; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   .tab-bar a[aria-selected='true'] { color: #111; }
