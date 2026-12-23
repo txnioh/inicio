@@ -179,7 +179,7 @@ The first article, **Making SVG feel like ink**, lives at `/writing/ink`. It exp
 
 ## Identity
 
-The active mark is an open circle drawn with three layered black ink strokes. Its favicon SVG is black in light mode and white in dark mode. Favicon SVG/ICO/PNG files, the Apple touch icon and the social preview use this same mark and are linked in `index.html`. Run `node scripts/render-identity.mjs --social-only` to regenerate the 1200 × 630 PNG/WebP sharing card directly from `public/favicon.svg`. The social image URL is versioned to refresh cached previews. The earlier filled-circle experiment remains in `public/identity/`.
+The mark is the pixel robot. The favicon SVG/ICO/PNG files and the Apple touch icon draw its face on a 16 × 16 grid, with a light outline that only shows on dark tabs; the 1200 × 630 social preview draws the robot from `src/app/robot/sprites.ts`. They are linked in `index.html`, with a version in each URL to refresh cached copies: change it when the drawings change. The earlier ink circle remains in `public/identity/`.
 
 Regenerate them with `node --experimental-strip-types scripts/render-identity.mjs` (verified with Node 24). The script uses Sharp and Canvas from the workspace runtime; `INK_RENDER_NODE_MODULES` can point to another installation. These packages are not added to the website bundle.
 
