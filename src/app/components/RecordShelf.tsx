@@ -3,12 +3,12 @@ import { useGlobalAudioPlayer } from './GlobalAudioPlayer';
 import PlayerIcon from './PlayerIcon';
 
 /**
- * On phones, the records as the iPod showed them. The row is one the browser scrolls, and the covers
+ * The records as the iPod showed them. The row is one the browser scrolls, and the covers
  * turn with it (globals.css). A tap brings a record to the front and plays it, or pauses it, as the
  * button on the one at the front shows.
  */
 export default function RecordShelf() {
-  const { tracks, activeTrackIndex, currentTime, duration, isPlaying, loadState, playbackRequested, selectTrack, togglePlayback } = useGlobalAudioPlayer();
+  const { tracks, activeTrackIndex, currentTime, duration, error, isPlaying, loadState, playbackRequested, selectTrack, togglePlayback } = useGlobalAudioPlayer();
   const row = useRef<HTMLUListElement>(null);
   const placed = useRef(false);
   const started = loadState !== 'idle';
@@ -48,7 +48,7 @@ export default function RecordShelf() {
         {tracks.map((track, index) => {
           const active = started && index === activeTrackIndex;
           return (
-            <li key={track.id}>
+            <li key={track.id} data-side={Math.sign(index - front)} style={{ zIndex: tracks.length - Math.abs(index - front) }}>
               <button type="button" aria-label={`${active && playing ? 'Pause' : 'Play'} ${track.title}, ${track.artist}`} onClick={() => {
                 bring(index, 'smooth');
                 if (active) togglePlayback();
@@ -67,7 +67,7 @@ export default function RecordShelf() {
       <p>
         {/* The title is the progress too: it fills with ink as the record plays. */}
         <strong key={front} style={current && duration ? { backgroundSize: `${currentTime / duration * 100}% 100%` } : undefined}>{tracks[front].title}</strong>
-        <span>{tracks[front].artist}</span>
+        <span role="status">{current && error ? error : tracks[front].artist}</span>
       </p>
     </div>
   );

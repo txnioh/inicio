@@ -5,7 +5,6 @@ import InkWritingLink from './components/InkWritingLink';
 import LocalTime from './components/LocalTime';
 import Loupe from './components/Loupe';
 import RecordShelf from './components/RecordShelf';
-import { VinylPlayer } from './components/VinylPlayer';
 import { projects } from './projects';
 
 /** The contact sheet: frames of Carrete, left to right. */
@@ -53,7 +52,6 @@ export default function Home() {
       </IndexSection>
 
       <IndexSection title="Playing" className="index-section-playing">
-        <li><VinylPlayer /></li>
         <li><RecordShelf /></li>
       </IndexSection>
 

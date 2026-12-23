@@ -32,8 +32,7 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
   useLayoutEffect(() => {
     const origin = home.current;
     if (!origin) return;
-    // (Phones and wider screens each have a player of their own; the other one is hidden.)
-    const players = [...document.querySelectorAll<HTMLElement>('[data-robot-player]')];
+    const player = document.querySelector<HTMLElement>('[data-robot-player]');
     let frame = 0;
     let dwell = 0;
     let leave = 0;
@@ -68,7 +67,7 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
       let nextAnchor: Anchor = 'home';
       const guide = target.current;
       const guideBox = guide?.isConnected ? guide.getBoundingClientRect() : null;
-      const playerBox = players.find(player => player.checkVisibility())?.getBoundingClientRect();
+      const playerBox = player?.getBoundingClientRect();
       if (guide && (!guideBox || !inView(guideBox))) {
         target.current = null;
         explain(null);
@@ -171,7 +170,7 @@ export default function useRobotGuide({ home, stage, enabled, grabbed, playing, 
     setMounted(true);
     const resize = new ResizeObserver(schedule);
     resize.observe(origin.closest('.minimal-homepage') ?? origin);
-    players.forEach(player => resize.observe(player));
+    if (player) resize.observe(player);
     if (enabled) {
       document.addEventListener('pointerover', enter, { passive: true });
       document.addEventListener('pointerout', out, { passive: true });
