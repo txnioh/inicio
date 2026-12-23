@@ -23,6 +23,8 @@ const C = {
   hole: '#555551',
   hand: '#77776f',
   paper: '#fdfdfc',
+  santa: '#cf4a41',
+  fur: '#d8d7d2',
 };
 
 type Ctx = CanvasRenderingContext2D;
@@ -118,6 +120,18 @@ function shadow(ctx: Ctx, width: number) {
 // borderless dark body that is itself the display the eyes and effects live on.
 const RADIUS = 4;
 
+// From December to Epiphany (6 January) it wears a Santa hat, folded over to one side.
+const HAT: Sprite = ['..###...', '.######.', '.#####..', '.######.'];
+const today = new Date();
+const festive = today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6);
+
+// The fur is off-white, to show against the page, and rests on the head, clear of the eyes.
+function hat(ctx: Ctx, { cx, y }: Screen) {
+  sprite(ctx, HAT, cx - 4, y - 5, C.santa);
+  sprite(ctx, ['##', '##'], cx + 3, y - 4, C.fur);
+  sprite(ctx, ['########'], cx - 4, y - 1, C.fur);
+}
+
 function robot(ctx: Ctx, pose: Pose = {}): Screen {
   const w = 14 + (pose.dw ?? 0);
   const h = 8 + (pose.dh ?? 0);
@@ -147,6 +161,7 @@ function robot(ctx: Ctx, pose: Pose = {}): Screen {
   drawEye(right, 'right');
   pose.fx?.(ctx, screen);
   ctx.restore();
+  if (festive) hat(ctx, screen);
   return screen;
 }
 
