@@ -167,6 +167,26 @@ The effect uses WebGL without an extra dependency, falls back to a 2D orbit
 when unavailable, pauses in background tabs, and stops after entry. Reduced
 motion uses a still composition and disables inertia and transitions.
 
+## River
+
+`/river` is one phone photo of Yangshuo rebuilt as a place, in metres, from the spot it
+was taken. The camera is read off the picture (horizon, lens, 14.5 m above the water) and
+each thing is set at its own distance: hills, fields, far bank, near bank, trees, quay,
+raft and the leaves in front. Its textures are the photo itself; what one plane hides of
+another is filled in, so the lower left bank is made up. The river is a shader: its colour
+comes from the photo with the ripples taken out, and new ripples bend the reflections.
+
+`scripts/river` makes `public/river` with the Python inside Blender (for numpy), `ffmpeg`
+and `cwebp`. Work files live in `out/river`: `photo.webp` (2400 x 3200) and `depth.png`,
+a depth estimate of it.
+
+```bash
+clang++ -O3 -ffast-math -std=c++17 -shared -o out/river/fill.dylib scripts/river/fill.cpp
+python scripts/river/masks.py
+python scripts/river/layers.py out/river/fill.dylib
+cp out/river/layers/* public/river/
+```
+
 ## MiOlivo
 
 `miolivo/` is a separate Vite app: a tree-by-tree digital twin of an olive farm, in Spanish, running on a simulated farm in Jaén. See [miolivo/README.md](miolivo/README.md).

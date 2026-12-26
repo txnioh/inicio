@@ -1,0 +1,17 @@
+.river-page { position: fixed; inset: 0; overflow: hidden; background: #cfd9de; }
+.river-page canvas { display: block; width: 100%; height: 100%; opacity: 0; touch-action: none; cursor: grab; outline: none; transition: opacity 900ms ease; }
+.river-page[data-ready='true'] canvas { opacity: 1; }
+.river-page canvas:active { cursor: grabbing; }
+.river-page canvas:focus-visible { box-shadow: inset 0 0 0 3px #fff; outline: 2px solid #fff; outline-offset: -4px; }
+.river-status { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; margin: 0; color: #33443f; font: 500 14px/20px var(--font-geist-sans), Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.river-status button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.river-caption { position: absolute; right: 32px; bottom: 26px; max-width: calc(100% - 32px); color: #fff; font: 500 14px/20px var(--font-geist-sans), Inter, sans-serif; text-align: right; text-shadow: 0 0 12px #0d2420b3, 0 1px 2px #0d242080; pointer-events: none; -webkit-font-smoothing: antialiased; }
+.river-caption h1, .river-caption p { margin: 0; font: inherit; }
+.river-caption p { transition: opacity 600ms ease; }
+.river-caption p[data-off='true'] { opacity: 0; }
+.river-touch { display: none; }
+/* The link back lies over leaves and sky. */
+.back-to-index:has(~ .river-page) { color: #fff; text-shadow: 0 0 10px #0d1f14cc, 0 1px 3px #0d1f14; }
+@media (hover: none) { .river-mouse { display: none; } .river-touch { display: inline; } }
+@media (max-width: 640px) { .river-caption { right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .river-page canvas, .river-caption p { transition: none; } }

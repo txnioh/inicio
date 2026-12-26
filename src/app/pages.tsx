@@ -31,6 +31,7 @@ const pages: Record<string, () => Promise<ReactElement>> = {
   '/neural': page(() => import('./neural/Neural')),
   '/acuarela': page(() => import('./acuarela/Acuarela')),
   '/critters': page(() => import('./critters/Critters')),
+  '/river': page(() => import('./river/River')),
   '/robot': page(() => import('./robot/Robot')),
   '/trains': page(() => import('./trenes/Trenes')),
   '/trenes': page(() => import('./trenes/Trenes')),

@@ -12,6 +12,7 @@ export const projects = [
     { title: 'Varita', about: 'your phone as a wand', year: 2026, href: 'https://varita.txnio.com', picture: 'varita' },
     { title: 'Critters', about: 'drawn with text', year: 2026, href: '/critters', picture: 'critters' },
     { title: 'Trains', about: 'a pixel-art station', year: 2026, href: '/trains', picture: 'trains' },
+    { title: 'River', about: 'one photo, in 3D', year: 2026, href: '/river', picture: 'river' },
     { title: 'Robot', about: 'a robot and its moods', year: 2026, href: '/robot', picture: 'robot' },
   ] },
 ];
