@@ -169,22 +169,23 @@ motion uses a still composition and disables inertia and transitions.
 
 ## River
 
-`/river` is one phone photo of Yangshuo rebuilt as a place, in metres, from the spot it
-was taken. The camera is read off the picture (horizon, lens, 14.5 m above the water) and
-each thing is set at its own distance: hills, fields, far bank, near bank, trees, quay,
-raft and the leaves in front. Its textures are the photo itself; what one plane hides of
-another is filled in, so the lower left bank is made up. The river is a shader: its colour
-comes from the photo with the ripples taken out, and new ripples bend the reflections.
+`/river` is a bend of the river at Yangshuo, modelled in 3D from one phone photo and drawn
+with three.js. Nothing in it is the photo itself: its camera was read off the picture
+(horizon, lens, 14.5 m above the water), and the peaks, banks, landing, raft, people and
+branches were modelled in metres where the picture shows them. What it does not show, such
+as the bridge under the viewer and the valley behind, is made up.
 
-`scripts/river` makes `public/river` with the Python inside Blender (for numpy), `ffmpeg`
-and `cwebp`. Work files live in `out/river`: `photo.webp` (2400 x 3200) and `depth.png`,
-a depth estimate of it.
+`scripts/river` builds it with Blender: leaves modelled one by one and rendered in Cycles as
+sprays (`sprays.py`), trees and bamboo made of those sprays in up to four levels of detail
+(`plants.py`), the valley and where each plant stands (`world.py`), the raft, landing, people
+and bridge with the open sky each corner sees (`props.py`, `solid.py`), the climber in front
+(`foliage.py`) and a forest seen from above for the far slopes (`canopy.py`). `pack.py` joins
+them in `public/river/river.bin`. In the page, `light.ts` has the shaders and `scene.ts` the
+rest: the river is drawn from a second view from below, and slow machines get fewer pixels.
 
 ```bash
-clang++ -O3 -ffast-math -std=c++17 -shared -o out/river/fill.dylib scripts/river/fill.cpp
-python scripts/river/masks.py
-python scripts/river/layers.py out/river/fill.dylib
-cp out/river/layers/* public/river/
+scripts/river/build.sh                  # everything, about two minutes
+ONLY=props,pack scripts/river/build.sh  # some of the steps
 ```
 
 ## MiOlivo
