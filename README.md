@@ -190,10 +190,13 @@ peaks, raft), since only the raft moves and its map travels with it. The river i
 a second view from below, and slow machines get fewer pixels.
 
 `people.py` models the people: two bodies, five heads of hair, four sets of clothes and what they
-carry, each vertex tied to 28 bones. `people.ts` moves them. Their walk and proportions were
-measured frame by frame on the adventure game the style comes from. Feet are placed first and
-the legs solved to reach them, so they never slide; hair and coats are springs. `cast.ts` says
-who is there, dressed how, and where they go.
+carry, on 88 bones. Beside those a pose moves there are helpers: half joints that keep the volume
+of a bent knee or elbow, twists along the arms, fingers, eight chains round the waist for a coat
+and others for long hair. `people.ts` moves them, after the adventure game the style comes from,
+measured frame by frame. A foot on the ground is fixed to the world and the legs are solved to
+reach it, so it does not slide when its owner walks, turns, stops or sets off; coats and hair are
+simulated and kept out of the legs and the back. `cast.ts` says who is there, dressed how, where
+they go and where they stop.
 
 `lens.ts` is the camera. The valley is drawn on a film with room above white, and then come
 shafts of light (a walk through the shade map in the haze), a glow made of a pyramid of blurs

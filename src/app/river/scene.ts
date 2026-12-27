@@ -455,7 +455,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     beside(i: number, far: number, around: number, y = 1.3) {
       const f = folk.folks[i], e = f.root.elements, a = Math.atan2(e[8], e[10]) + around; this.stand({ x: e[12] - Math.sin(a) * far, z: e[14] - Math.cos(a) * far, y: e[13] + y, yaw: a + Math.PI, pitch: 0 });
     },
-    phase: (i: number) => folk.folks[i].phase, hush(on: boolean) { hushed = on; },
+    phase: (i: number) => folk.folks[i].phase, someone: (i: number) => folk.folks[i], solo(i: number) { folk.alone = i; }, hush(on: boolean) { hushed = on; },
     fix(value: number) { ratio = value; locked = true; resize(); },
     get cost() { return { ...renderer.info.render, ratio: renderer.getPixelRatio(), detail }; },
     dispose() { cancelAnimationFrame(frame); watch.disconnect(); listeners.abort(); trash.reverse().forEach(thing => thing.dispose()); release(); },
