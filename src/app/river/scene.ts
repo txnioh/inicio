@@ -1,5 +1,8 @@
 import * as T from 'three';
-import { drawGrain, groundFragment, groundVertex, plantFragment, plantVertex, skyFragment, skyVertex, solidFragment, solidVertex, waterFragment, waterVertex } from './light';
+import {
+  SUN, drawGrain, groundFragment, groundVertex, outlineFragment, petalFragment, petalVertex, plantFragment, plantVertex, rockFragment, skyFragment, skyVertex,
+  solidFragment, solidVertex, veilFragment, veilVertex, waterFragment, waterVertex,
+} from './light';
 
 /** In metres: x to the right, y up from the water, z towards the bridge. The models come from scripts/river. */
 type Model = { lo: number[]; size: number[]; n: number; count: number; pos: number; nor: number; data: number; uv: number; index: number; wide: boolean };
@@ -7,18 +10,22 @@ type Info = {
   meshes: Record<string, Model>; plants: { kind: string; lod: number; n: number; at: number }[];
   near: { x: number; z: number; nx: number; nz: number; h: number; cover: number; shore: number; right: number };
   far: { rings: number; spokes: number; r0: number; r1: number; lo: number; hi: number; h: number };
+  stones: { n: number; at: number };
 };
 /** Models of each plant from the most to the least detailed, and how far away each one takes over. */
 const PLANTS: Record<string, { models: string[]; reach: number[]; radius: number; mirror: boolean }> = {
-  bamboo: { models: ['bambooA_0', 'bamboo_1', 'bamboo_2', 'bamboo_3'], reach: [34, 105, 280, 9999], radius: 9, mirror: true },
-  bambooB: { models: ['bambooB_0', 'bamboo_1', 'bamboo_2', 'bamboo_3'], reach: [34, 105, 280, 9999], radius: 9, mirror: true },
-  broad: { models: ['broadA_0', 'broad_1', 'broad_2', 'broad_3'], reach: [30, 95, 260, 9999], radius: 7, mirror: true },
-  broadB: { models: ['broadB_0', 'broad_1', 'broad_2', 'broad_3'], reach: [30, 95, 260, 9999], radius: 7, mirror: true },
-  dry: { models: ['dry_0', 'dry_1'], reach: [50, 700], radius: 7, mirror: true },
-  shrub: { models: ['shrub_0', 'shrub_1'], reach: [30, 230], radius: 2.5, mirror: true },
-  flower: { models: ['flower_0'], reach: [170], radius: 1.5, mirror: false },
-  grass: { models: ['grass_0'], reach: [95], radius: 1, mirror: false },
+  bamboo: { models: ['bambooA_0', 'bamboo_1', 'bamboo_2', 'bamboo_3'], reach: [30, 85, 220, 9999], radius: 9, mirror: true },
+  bambooB: { models: ['bambooB_0', 'bamboo_1', 'bamboo_2', 'bamboo_3'], reach: [30, 85, 220, 9999], radius: 9, mirror: true },
+  broad: { models: ['broadA_0', 'broadA_1', 'broadA_2', 'broadA_3'], reach: [26, 75, 180, 9999], radius: 7, mirror: true },
+  broadB: { models: ['broadB_0', 'broadB_1', 'broadB_2', 'broadB_3'], reach: [26, 75, 180, 9999], radius: 7, mirror: true },
+  dry: { models: ['dry_0', 'dry_1', 'dry_2', 'dry_3'], reach: [28, 80, 200, 9999], radius: 7, mirror: true },
+  tall: { models: ['tall_0', 'tall_1'], reach: [260, 9999], radius: 8, mirror: false },
+  shrub: { models: ['shrub_0', 'shrub_1'], reach: [34, 260], radius: 2.5, mirror: true },
+  flower: { models: ['flower_0'], reach: [190], radius: 1.5, mirror: false },
+  grass: { models: ['grass_0'], reach: [105], radius: 1, mirror: false },
   reed: { models: ['reed_0'], reach: [190], radius: 2, mirror: true },
+  lotus: { models: ['lotus_0'], reach: [230], radius: 2.5, mirror: false },
+  lotusB: { models: ['lotusB_0'], reach: [230], radius: 2.5, mirror: false },
 };
 const RINGS = 6, EYE = 14.5, HOME = { x: 0, y: EYE, z: 0 };
 const { clamp, smoothstep } = T.MathUtils;
@@ -30,7 +37,7 @@ async function unpack(response: Response) {
 }
 
 export async function river(canvas: HTMLCanvasElement, still: boolean, signal: AbortSignal, onProgress: (part: number) => void, onMove: () => void) {
-  const pictures = ['sprays', 'leaves', 'meadow', 'forest'] as const;
+  const pictures = ['sprays', 'leaves', 'clouds'] as const;
   let done = 0;
   const got = <V,>(value: V) => { onProgress(++done / (pictures.length + 2)); return value; };
   const get = async (file: string) => {
@@ -49,7 +56,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   let renderer: T.WebGLRenderer;
   try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (error) { release(); throw error; }
   renderer.outputColorSpace = T.LinearSRGBColorSpace; // the shaders end in the screen's colours themselves
-  renderer.setClearColor(0xd3dbe1); renderer.autoClear = false; renderer.info.autoReset = false;
+  renderer.setClearColor(0xc4ecec); renderer.autoClear = false; renderer.info.autoReset = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(50, 1, .12, 5200), mirrorCamera = new T.PerspectiveCamera();
   scene.matrixWorldAutoUpdate = true;
   camera.layers.enable(1); mirrorCamera.layers.enable(2); // 0: seen twice, 1: only directly, 2: only in the water
@@ -57,8 +64,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   const map = Object.fromEntries(pictures.map((name, i) => {
     const texture = new T.Texture(images[i]);
     texture.flipY = false; texture.generateMipmaps = true; texture.minFilter = T.LinearMipmapLinearFilter;
-    if (name === 'meadow' || name === 'forest') texture.wrapS = texture.wrapT = T.RepeatWrapping;
-    texture.anisotropy = Math.min(name === 'meadow' ? 8 : 4, renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     texture.needsUpdate = true;
     return [name, texture];
   })) as Record<typeof pictures[number], T.Texture>;
@@ -66,8 +72,20 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   const shared = { eye: { value: new T.Vector3() }, time: { value: 0 }, raw: { value: 0 }, clip: { value: 0 } };
   const grain = new T.DataTexture(drawGrain(), 512, 512, T.RedFormat);
   grain.wrapS = grain.wrapT = T.RepeatWrapping; grain.magFilter = T.LinearFilter; grain.minFilter = T.LinearMipmapLinearFilter; grain.generateMipmaps = true; grain.needsUpdate = true;
+  // Shade: one map for the river and its banks, one for the towers, one that travels with the raft. Nothing in them moves, so each is drawn once.
+  const depthMap = (size: number) => {
+    const map = new T.WebGLRenderTarget(size, size, { format: T.RedFormat, depthTexture: new T.DepthTexture(size, size, T.UnsignedShortType) }), depth = map.depthTexture!;
+    depth.compareFunction = T.LessEqualCompare; depth.minFilter = depth.magFilter = T.LinearFilter; map.texture.generateMipmaps = false;
+    return map;
+  };
+  const fine = matchMedia('(pointer: coarse)').matches ? 2048 : 4096, blank = depthMap(1), shades = { near: depthMap(fine), far: depthMap(fine), raft: depthMap(1024) };
   Object.assign(shared, { grain: { value: grain } });
-  const trash: { dispose(): void }[] = [renderer, grain, ...Object.values(map)];
+  const light = {
+    nearMap: { value: blank.depthTexture }, farMap: { value: blank.depthTexture }, raftMap: { value: blank.depthTexture },
+    nearLight: { value: new T.Matrix4() }, farLight: { value: new T.Matrix4() }, raftLight: { value: new T.Matrix4() },
+  };
+  Object.assign(shared, light);
+  const trash: { dispose(): void }[] = [renderer, grain, blank, ...Object.values(shades), ...Object.values(map)];
   const keep = <D extends { dispose(): void }>(thing: D) => { trash.push(thing); return thing; };
 
   // --- Models -----------------------------------------------------------------------------
@@ -82,12 +100,17 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     g.setIndex(new T.BufferAttribute(m.wide ? new Uint32Array(buffer, start + m.index, m.count) : new Uint16Array(buffer, start + m.index, m.count), 1));
     return g;
   }
+  const shapes = new Map<string, T.BufferGeometry>(), shape = (name: string) => { const g = model(name); shapes.set(name, g); return g; };
   const solid = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: solidFragment, uniforms: shared, side: T.DoubleSide }));
+  const outline = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: outlineFragment, uniforms: shared, side: T.BackSide, defines: { OUTLINE: 1 } }));
+  const rock = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: rockFragment, uniforms: shared }));
+  const CASTS = 4, TOWER = 5; // layers of what throws shade, near and far
   const add = (geometry: T.BufferGeometry, material: T.Material, layer = 0) => {
     const mesh = new T.Mesh(geometry, material); mesh.layers.set(layer); scene.add(mesh); return mesh;
   };
-  for (const name of ['quay', 'lawn', 'bridge']) add(model(name), solid);
+  for (const name of ['quay', 'lawn', 'bridge']) { const g = model(name); add(g, solid).layers.enable(CASTS); if (name !== 'bridge') add(g, outline, 1); }
   const raftGeometry = model('raft'), raft = add(raftGeometry, solid), second = add(raftGeometry, solid);
+  for (const boat of [raft, second]) { const line = new T.Mesh(raftGeometry, outline); line.layers.set(1); boat.add(line); }
   // Forward is +d in the models, that is -z.
   raft.position.set(7.2, 0, -39.2); second.position.set(.6, 0, -128); second.rotation.y = -.08;
   // What is written on the sign of the towpath and on the balloon.
@@ -101,14 +124,28 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     if (bend) { const p = sheet.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, Math.sqrt(Math.max(0, bend * bend - p.getX(i) ** 2 - p.getY(i) ** 2)) - bend); }
     const mesh = add(sheet, keep(new T.MeshBasicMaterial({ map: texture, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })), 1); mesh.position.set(...at); mesh.renderOrder = 10;
   }
-  words(['工作区域', '禁止垂钓'], 1.2, .64, '#c9cac6', [16.68, 2.05, -35.12]);
-  words(['阳朔'], 1.7, 1, '#4a1210', [16.6, 8.05, -98.42], 1.56);
+  words(['工作区域', '禁止垂钓'], 1.2, .64, '#fff1cf', [16.68, 2.05, -35.12]);
+  words(['阳朔'], 1.8, 1.05, '#ffe2a0', [16.6, 8.2, -89.27], 1.74);
   const moored = new T.InstancedMesh(model('moored'), solid, 13); trash.push(moored);
   const put = new T.Object3D();
   for (let i = 0; i < 13; i++) {
     const t = i / 12; put.position.set(-21.6 + 9.8 * t ** 1.25 + (i % 3) * .25, 0, -106 + 44 * t); put.rotation.set(0, -1.15 + .5 * t + Math.sin(i * 7.7) * .12, 0); put.updateMatrix(); moored.setMatrixAt(i, put.matrix);
   }
-  scene.add(moored);
+  moored.layers.enable(CASTS); scene.add(moored);
+
+  // --- Rock -------------------------------------------------------------------------------
+  const stones = new Float32Array(buffer, start + info.stones.at, info.stones.n * 7), boulders: number[][] = [[], [], []];
+  for (let i = 0; i < info.stones.n; i++) {
+    const [kind, x, y, z, w, h, turn] = stones.subarray(i * 7, i * 7 + 7);
+    if (kind > 5) { boulders[kind - 6].push(i); continue; }
+    const away = Math.hypot(x, z), name = `peak${kind}_${away > 1000 ? 1 : 0}`, tower = add(shapes.get(name) ?? shape(name), rock);
+    tower.position.set(x, y, z); tower.scale.set(w, h, w); tower.rotation.y = turn; tower.layers.enable(TOWER);
+  }
+  boulders.forEach((list, kind) => {
+    const mesh = new T.InstancedMesh(model(`rock${kind}`), rock, list.length); trash.push(mesh); mesh.layers.enable(CASTS); scene.add(mesh);
+    list.forEach((i, k) => { const [, x, y, z, w, h, turn] = stones.subarray(i * 7, i * 7 + 7); put.position.set(x, y, z); put.scale.set(w, h, w); put.rotation.set(0, turn, 0); put.updateMatrix(); mesh.setMatrixAt(k, put.matrix); });
+    put.scale.set(1, 1, 1);
+  });
 
   // --- Ground -----------------------------------------------------------------------------
   const { near, far } = info, count = near.nx * near.nz;
@@ -117,7 +154,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     const u = clamp(x - near.x, 0, near.nx - 1.001), v = clamp(z - near.z, 0, near.nz - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * near.nx + i;
     return -4 + 20 / 65535 * ((nearH[k] * (1 - a) + nearH[k + 1] * a) * (1 - b) + (nearH[k + near.nx] * (1 - a) + nearH[k + near.nx + 1] * a) * b);
   };
-  const groundMaterial = keep(new T.ShaderMaterial({ vertexShader: groundVertex, fragmentShader: groundFragment, uniforms: { ...shared, meadow: { value: map.meadow }, forest: { value: map.forest } }, side: T.DoubleSide }));
+  const groundMaterial = keep(new T.ShaderMaterial({ vertexShader: groundVertex, fragmentShader: groundFragment, uniforms: shared, side: T.DoubleSide }));
   function land(columns: number, rows: number, at: (i: number, j: number) => [number, number, number], data?: (k: number) => [number, number, number]) {
     const position = new Float32Array(columns * rows * 3), extra = new Float32Array(columns * rows * 3), index = new Uint32Array((columns - 1) * (rows - 1) * 6);
     for (let j = 0, k = 0, q = 0; j < rows; j++) for (let i = 0; i < columns; i++, k++) {
@@ -139,7 +176,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
       }
       if (!part.length) continue;
       const piece = keep(new T.BufferGeometry()); piece.setAttribute('position', positions); piece.setAttribute('normal', normals); piece.setAttribute('data', extras); piece.setIndex(new T.BufferAttribute(new Uint32Array(part), 1));
-      piece.boundingBox = box; piece.boundingSphere = box.getBoundingSphere(new T.Sphere()); add(piece, groundMaterial);
+      piece.boundingBox = box; piece.boundingSphere = box.getBoundingSphere(new T.Sphere()); add(piece, groundMaterial).layers.enable(CASTS);
     }
   }
   land(near.nx, near.nz, (i, j) => [near.x + i, -4 + nearH[j * near.nx + i] / 65535 * 20, near.z + j], k => [cover[k] / 255, (shore[k] - 48) / 4, rightBank[k]]);
@@ -153,15 +190,15 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   const bed = keep(new T.DataTexture(bedData, near.nx, near.nz, T.RGFormat, T.HalfFloatType)); bed.minFilter = bed.magFilter = T.LinearFilter; bed.needsUpdate = true;
 
   // --- Plants -----------------------------------------------------------------------------
-  const leafy = (texture: T.Texture, options: { instanced?: boolean; sway: number; gain: number; veil: number }) => keep(new T.ShaderMaterial({
+  const leafy = (texture: T.Texture, options: { instanced?: boolean; sway: number; veil: number }) => keep(new T.ShaderMaterial({
     vertexShader: plantVertex, fragmentShader: plantFragment, side: T.DoubleSide, alphaToCoverage: true,
     // Coverage must not reach the page behind the canvas: its alpha stays as it was cleared.
     transparent: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor, defines: options.instanced ? { INSTANCED: 1 } : {},
-    uniforms: { ...shared, map: { value: texture }, sway: { value: still ? 0 : options.sway }, gain: { value: options.gain }, veil: { value: options.veil } },
+    uniforms: { ...shared, map: { value: texture }, sway: { value: still ? 0 : options.sway }, veil: { value: options.veil } },
   }));
-  const foliage = add(model('foliage'), leafy(map.leaves, { sway: .16, gain: .72, veil: .7 }), 1);
-  foliage.frustumCulled = false;
-  const plantMaterial = leafy(map.sprays, { instanced: true, sway: 1, gain: 1.42, veil: 2.2 });
+  const foliage = add(model('foliage'), leafy(map.leaves, { sway: .16, veil: .7 }), 1);
+  foliage.frustumCulled = false; foliage.layers.enable(CASTS);
+  const plantMaterial = leafy(map.sprays, { instanced: true, sway: 1, veil: 2.2 });
   type Batch = { mesh: T.Mesh; spot: T.InstancedBufferAttribute; more: T.InstancedBufferAttribute; n: number };
   const geometries = new Map<string, T.BufferGeometry>();
   function batch(name: string, room: number, layer: number): Batch {
@@ -169,7 +206,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     const g = keep(new T.InstancedBufferGeometry()); g.index = from.index; Object.assign(g.attributes, from.attributes);
     const spot = new T.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(T.DynamicDrawUsage), more = new T.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(T.DynamicDrawUsage);
     g.setAttribute('spot', spot); g.setAttribute('more', more); g.instanceCount = 0;
-    const mesh = add(g, plantMaterial, layer); mesh.frustumCulled = false;
+    const mesh = add(g, plantMaterial, layer); mesh.frustumCulled = false; if (layer === 1) mesh.layers.enable(CASTS);
     return { mesh, spot: spot as T.InstancedBufferAttribute, more: more as T.InstancedBufferAttribute, n: 0 };
   }
   const flora = Object.entries(PLANTS).map(([key, plan]) => {
@@ -188,6 +225,19 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     b.spot.array.set([a[i], a[i + 1], a[i + 2], a[i + 3]], b.n * 4); b.more.array.set([a[i + 4], a[i + 5], a[i + 6], fade], b.n * 4); b.n++;
   };
   const sorted = new T.Vector3(1e6, 0, 0);
+  /** For the shade: everything by the river, in a middling detail. */
+  function chooseAll() {
+    for (const { plan, at, n, direct } of flora) {
+      for (const b of direct) b.n = 0;
+      const b = direct[Math.min(1, direct.length - 1)];
+      if (!plan.models[0].startsWith('grass')) for (let i = 0; i < n * 7; i += 7) if (Math.abs(at[i]) < 130 && at[i + 2] > -260 && at[i + 2] < 90) push(b, at, i, 1);
+      for (const b of direct) show(b);
+    }
+  }
+  const show = (b: Batch) => {
+    (b.mesh.geometry as T.InstancedBufferGeometry).instanceCount = b.n; b.mesh.visible = b.n > 0;
+    for (const a of [b.spot, b.more]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * 4); a.needsUpdate = true; }
+  };
   /** Chooses what to draw: only what is in view, each plant in the detail its distance asks for. */
   function choose() {
     const { x, z } = camera.position, fx = -Math.sin(now.yaw), fz = -Math.cos(now.yaw), spread = Math.hypot(halfX, halfY * .7), wide = Math.min(1.45, Math.atan(spread) + .06), cos = Math.cos(wide), sin = Math.sin(wide);
@@ -204,15 +254,12 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
         const dd = d / detail;
         if (dd > plan.reach[last]) continue;
         let lod = 0; while (dd > plan.reach[lod]) lod++;
-        const edge = plan.reach[lod], t = clamp((dd / edge - .9) / .1, 0, 1);
+        const edge = plan.reach[lod], t = clamp((dd / edge - .95) / .05, 0, 1);
         // Near the edge both models are drawn, each in the pixels the other leaves.
         if (t > .08 && t < .92 && lod < last) { push(direct[lod], at, i, 1 - t); push(direct[lod + 1], at, i, -t); } else if (t >= .92) { if (lod < last) push(direct[lod + 1], at, i, 1); } else push(direct[lod], at, i, lod === last && t > .08 ? 1 - t : 1);
         if (mirrored.length && d < 420) { const m = mirrored[Math.min(last, d > 130 ? 3 : d > 40 ? Math.max(lod, 2) : Math.max(lod, 1))]; if (m) push(m, at, i, 1); }
       }
-      for (const b of [...direct, ...mirrored]) if (b) {
-        (b.mesh.geometry as T.InstancedBufferGeometry).instanceCount = b.n; b.mesh.visible = b.n > 0;
-        for (const a of [b.spot, b.more]) { a.clearUpdateRanges(); a.addUpdateRange(0, b.n * 4); a.needsUpdate = true; }
-      }
+      for (const b of [...direct, ...mirrored]) if (b) show(b);
     }
     if (Math.hypot(x - sorted.x, z - sorted.z) > 6) sorted.copy(camera.position);
   }
@@ -220,6 +267,22 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   // --- Sky and water ----------------------------------------------------------------------
   const dome = add(keep(new T.BoxGeometry(2, 2, 2)), keep(new T.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: shared, side: T.BackSide, depthWrite: false, depthFunc: T.LessEqualDepth })));
   dome.frustumCulled = false; dome.renderOrder = 9;
+  // Clouds stand round the valley, mist lies at the feet of the towers, and petals pass by.
+  const over = { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor } as const;
+  let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  function sheets(list: number[][], vertexShader: string, fragmentShader: string, options: T.ShaderMaterialParameters, order: number, layer: number) {
+    const g = keep(new T.InstancedBufferGeometry()), plane = keep(new T.PlaneGeometry(1, 1)); g.index = plane.index; Object.assign(g.attributes, plane.attributes); g.instanceCount = list.length;
+    g.setAttribute('spot', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(l => l.slice(0, 4))), 4)); if (list[0].length > 4) g.setAttribute('more', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(l => l.slice(4))), 4));
+    const mesh = add(g, keep(new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...shared, map: { value: map.clouds } }, ...options })), layer); mesh.frustumCulled = false; mesh.renderOrder = order;
+  }
+  const CLOUDS = [[-.52, 240, 1900, 1, 0], [.02, 330, 1500, -1, 1], [.50, 420, 1700, 1, 3], [.26, 900, 760, 1, 5], [-.22, 1040, 900, 1, 2], [-.95, 260, 2300, 1, 4], [1.0, 280, 2100, 1, 0], [.72, 1150, 820, -1, 4]];
+  while (CLOUDS.length < 19) { const k = CLOUDS.length; CLOUDS.push([1.45 + (k - 8) / 11 * 3.5, k % 3 ? 250 + random() * 150 : 850 + random() * 400, k % 3 ? 1500 + random() * 900 : 700 + random() * 400, k % 2 ? 1 : -1, k % 6]); }
+  sheets(CLOUDS.map(([a, y, w, turn, cell]) => [a, y, w, w / 2, cell, turn, .00035, 1]), veilVertex, veilFragment, { ...over, defines: { CLOUD: 1 } }, 9.5, 0);
+  const MIST = Array.from({ length: 26 }, (_, k) => { const a = k < 17 ? -.62 + 1.24 * (k + random() * .7) / 17 : .8 + random() * 4.7, d = k % 3 ? 420 + random() * 420 : 900 + random() * 700, w = d * (.42 + random() * .35); return [Math.sin(a) * d, -Math.cos(a) * d, w, 22 + d * .035, 1 + random() * d * .02, random() * 40, 0, .6]; });
+  MIST.sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1]));
+  sheets(MIST, veilVertex, veilFragment, over, 9.6, 1);
+  if (!still) sheets(Array.from({ length: 150 }, () => [random(), random(), random(), random()]), petalVertex, petalFragment, { side: T.DoubleSide }, 7, 1);
+
   const target = keep(new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, samples: 2 }));
   const rings = Array.from({ length: RINGS }, () => new T.Vector4(0, 0, -100, 0)), mirror = new T.Matrix4();
   const waterGeometry = keep(new T.BufferGeometry());
@@ -231,6 +294,25 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   waterMesh.frustumCulled = false; waterMesh.renderOrder = 8;
 
   // --- The view ---------------------------------------------------------------------------
+  const sun = new T.Vector3(...SUN).normalize();
+  /** Draws once what the sun sees of a place: a square of the given half width. */
+  function shadeFrom(map: T.WebGLRenderTarget, matrix: T.Matrix4, centre: T.Vector3, reach: number, depth: number, layer: number) {
+    const lamp = new T.OrthographicCamera(-reach, reach, reach, -reach, 0, depth * 2); lamp.layers.set(layer);
+    lamp.position.copy(centre).addScaledVector(sun, depth); lamp.lookAt(centre); lamp.updateMatrixWorld();
+    shared.eye.value.copy(centre).addScaledVector(sun, 1e4); shared.raw.value = 2; shared.clip.value = 0;
+    renderer.setRenderTarget(map); renderer.clear(); renderer.render(scene, lamp); renderer.setRenderTarget(null);
+    return matrix.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(lamp.projectionMatrix).multiply(lamp.matrixWorldInverse);
+  }
+  const raftShade = new T.Matrix4();
+  function castShades() {
+    renderer.setRenderTarget(blank); renderer.clear(); // so that it exists before anything reads it
+    scene.updateMatrixWorld(); chooseAll();
+    shadeFrom(shades.near, light.nearLight.value, new T.Vector3(0, 0, -72), 118, 190, CASTS);
+    shadeFrom(shades.far, light.farLight.value, new T.Vector3(60, 0, -650), 1350, 2600, TOWER);
+    raft.position.set(7.2, .02, -39.2); raft.rotation.set(0, Math.PI + .5, 0); raft.updateMatrixWorld(); raft.layers.enable(6);
+    raftShade.copy(shadeFrom(shades.raft, light.raftLight.value, raft.position, 5.4, 12, 6)).multiply(raft.matrixWorld);
+    light.nearMap.value = shades.near.depthTexture; light.farMap.value = shades.far.depthTexture; light.raftMap.value = shades.raft.depthTexture;
+  }
   let halfX = .5, halfY = .5, ratio = 2; // half the view, as tangents
   const home0 = { ...HOME, yaw: 0, pitch: -.03 }, want = { ...home0 }, now = { ...home0 };
   function limits() {
@@ -261,7 +343,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   let frame = 0, last = 0, poled = 0, ring = 0, idle = false, turn = 0, late = 0, slow = 0, frames = 0, locked = false;
   const wake = () => { if (idle || !frame) { idle = false; cancelAnimationFrame(frame); last = performance.now(); frame = requestAnimationFrame(draw); } };
   const splash = (x: number, z: number, strength: number) => rings[ring++ % RINGS].set(x, z, shared.time.value, strength);
-  const flip = new T.Matrix4().makeScale(1, -1, 1), half = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
+  const inverse = new T.Matrix4(), flip = new T.Matrix4().makeScale(1, -1, 1), half = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
   function draw(ms: number) {
     const dt = Math.min(.05, Math.max(0, (ms - last) / 1000)); 
     if (!still && !locked && document.visibilityState === 'visible') {
@@ -286,6 +368,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     raft.position.set(7.2 + along * .48, (still ? 0 : .02 * Math.sin(t * 1.1)) + .02, -39.2 + along * .88); raft.rotation.set(.004 * Math.sin(t * .7), Math.PI + .5, .006 * Math.sin(t * .8 + 1));
     second.position.z = -128 + (still ? 0 : 5 * Math.sin(t * .05)); second.rotation.y = Math.PI + .15;
     if (!still && t - poled > 5.5) { poled = t; splash(raft.position.x - 1.9, raft.position.z - 3, .5); }
+    raft.updateMatrixWorld(); light.raftLight.value.copy(raftShade).multiply(inverse.copy(raft.matrixWorld).invert());
     choose();
     renderer.info.reset();
     // First the valley as the water sees it: every other frame, for the water looks it up where it was drawn.
@@ -351,6 +434,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   canvas.addEventListener('blur', () => held.clear(), on);
   document.addEventListener('visibilitychange', () => { last = performance.now(); slow = frames = 0; held.clear(); }, on);
   const watch = new ResizeObserver(resize); watch.observe(canvas);
+  castShades();
   resize();
   wake();
 

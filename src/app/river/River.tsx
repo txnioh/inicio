@@ -25,7 +25,7 @@ export default function River() {
   return (
     <main className="river-page" data-ready={ready}>
       <canvas key={attempt} ref={canvas} tabIndex={0} role="img"
-        aria-label="A green river between karst hills in Yangshuo, seen from a bridge through leaves, with a bamboo raft. Arrow keys look around, W, A, S and D move, E and Q go up and down, Home goes back."
+        aria-label="A turquoise river between towers of rock in Yangshuo, drawn like an anime game: a bamboo raft, pavilions, blossoming trees and lanterns, seen from a bridge through leaves. Arrow keys look around, W, A, S and D move, E and Q go up and down, Home goes back."
         onKeyDown={event => {
           const act: Record<string, (s: Scene) => void> = {
             ArrowLeft: s => s.look(.08, 0), ArrowRight: s => s.look(-.08, 0), ArrowUp: s => s.look(0, .08), ArrowDown: s => s.look(0, -.08),

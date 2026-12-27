@@ -22,6 +22,7 @@ for i, k in enumerate(kinds):
     for l in range(3):
         q = a[(a[:, 0] == i) & (a[:, 1] == l)]
         if len(q): info['plants'].append(dict(kind=str(k), lod=l, n=len(q), at=put(np.c_[q[:, 2], q[:, 4], -q[:, 3], q[:, 5:9]].astype('<f4'))))
+s = w['stones']; info['stones'] = dict(n=len(s), at=put(np.c_[s[:, 0], s[:, 1], s[:, 3], -s[:, 2], s[:, 4:]].astype('<f4')))
 head = json.dumps(info, separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4); raw = len(head).to_bytes(4, 'little') + head + bytes(out)
 with open(PUBLIC + '/river.bin', 'wb') as f: f.write(gzip.compress(raw, 9, mtime=0))
 print('raw', len(raw) // 1024, 'KB, sent', os.path.getsize(PUBLIC + '/river.bin') // 1024, 'KB', {k: v['n'] for k, v in info['meshes'].items()})
