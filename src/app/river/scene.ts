@@ -3,6 +3,7 @@ import {
   SUN, drawGrain, groundFragment, groundVertex, outlineFragment, petalFragment, petalVertex, plantFragment, plantVertex, rockFragment, skyFragment, skyVertex,
   solidFragment, solidVertex, veilFragment, veilVertex, waterFragment, waterVertex,
 } from './light';
+import { lens } from './lens';
 
 /** In metres: x to the right, y up from the water, z towards the bridge. The models come from scripts/river. */
 type Model = { lo: number[]; size: number[]; n: number; count: number; pos: number; nor: number; data: number; uv: number; index: number; wide: boolean };
@@ -51,7 +52,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   if (signal.aborted) { release(); throw new DOMException('Aborted', 'AbortError'); }
 
   let renderer: T.WebGLRenderer;
-  try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (error) { release(); throw error; }
+  try { renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch (error) { release(); throw error; }
   renderer.outputColorSpace = T.LinearSRGBColorSpace; // the shaders end in the screen's colours themselves
   renderer.setClearColor(0xd3dde4); renderer.autoClear = false; renderer.info.autoReset = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(50, 1, .12, 5200), mirrorCamera = new T.PerspectiveCamera();
@@ -118,7 +119,8 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     const texture = keep(new T.CanvasTexture(paper)); texture.anisotropy = 4;
     const sheet = keep(new T.PlaneGeometry(width, height, bend ? 16 : 1, bend ? 8 : 1));
     if (bend) { const p = sheet.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, Math.sqrt(Math.max(0, bend * bend - p.getX(i) ** 2 - p.getY(i) ** 2)) - bend); }
-    const mesh = add(sheet, keep(new T.MeshBasicMaterial({ map: texture, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })), 1); mesh.position.set(...at); mesh.rotation.y = turn; mesh.renderOrder = 10;
+    const mesh = add(sheet, keep(new T.MeshBasicMaterial({ map: texture, color: new T.Color().setRGB(.5, .5, .5), // as the lens expects it
+      transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })), 1); mesh.position.set(...at); mesh.rotation.y = turn; mesh.renderOrder = 10;
   }
   words(['工作区域', '禁止垂钓'], 1.2, .64, '#f4f1e8', [16.68, 2.05, -35.12]);
   words(['阳朔'], 2., 1.15, '#7a1216', [16.6 - Math.sin(.16) * 1.62, 8.05, -100 + Math.cos(.16) * 1.62], 1.6, -.16);
@@ -281,6 +283,8 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   })), 1);
   waterMesh.frustumCulled = false; waterMesh.renderOrder = 8;
 
+  const glass = keep(lens(renderer, shared, matchMedia('(pointer: coarse)').matches));
+
   // --- The view ---------------------------------------------------------------------------
   const sun = new T.Vector3(...SUN).normalize();
   /** Draws once what the sun sees of a place: a square of the given half width. */
@@ -313,13 +317,14 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
       if (want.y > roof - 1 && want.y < 14.4) want.y = now.y > 12.6 ? 14.4 : Math.max(1.1, roof - 1);
     }
   }
-  const pixels = () => Math.min(devicePixelRatio, ratio, Math.sqrt(4.2e6 / (canvas.clientWidth * canvas.clientHeight || 1)));
+  const pixels = () => Math.min(devicePixelRatio, ratio, Math.sqrt(3.3e6 / (canvas.clientWidth * canvas.clientHeight || 1)));
   function resize() {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
     const aspect = width / height, home = Math.hypot(want.x - home0.x, want.y - home0.y, want.z - home0.z) < .01 && want.yaw === home0.yaw && want.pitch === home0.pitch;
     renderer.setPixelRatio(pixels()); renderer.setSize(width, height, false);
     const small = Math.min(1, Math.sqrt(9e5 / (width * height)));
+    const ratio_ = renderer.getPixelRatio(); glass.resize(Math.floor(width * ratio_), Math.floor(height * ratio_), ratio_);
     target.setSize(Math.round(width * small), Math.round(height * small)); turn = 0;
     // Upright, exactly what the photograph holds from top to bottom; wide, the same place with more to each side.
     halfY = aspect < .8 ? .721 : Math.min(.721, .84 / aspect); halfX = halfY * aspect;
@@ -370,7 +375,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
       renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, mirrorCamera);
     }
     shared.eye.value.copy(camera.position); shared.raw.value = shared.clip.value = 0;
-    renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera);
+    renderer.setRenderTarget(glass.film); renderer.clear(); renderer.render(scene, camera); glass.develop(camera);
     if (still && !held.size) { idle = true; return; }
     frame = requestAnimationFrame(draw);
   }

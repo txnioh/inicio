@@ -183,10 +183,16 @@ does not show, such as the bridge under the viewer and the valley behind, is mad
 landing, people and bridge with the open sky each corner sees (`props.py`, `solid.py`) and
 the climber in front (`foliage.py`). `pack.py` joins them in `public/river/river.bin`.
 
-In the page, `light.ts` has the shaders: a veiled sun, and three hand-picked tones for each
+In the page, `light.ts` has the shaders: a veiled sun ahead and to the left, so that peaks turn
+to silhouettes and leaves light through, and three hand-picked tones for each
 kind of leaf and stone. `scene.ts` has the rest. Shade is drawn once into three maps (river,
 peaks, raft), since only the raft moves and its map travels with it. The river is drawn from
 a second view from below, and slow machines get fewer pixels.
+
+`lens.ts` is the camera. The valley is drawn on a film with room above white, and then come
+shafts of light (a walk through the shade map in the haze), a glow made of a pyramid of blurs
+without threshold, the red-orange fringe of film, a soft curve with cool shade and warm light,
+darker corners and grain 24 times a second.
 
 ```bash
 scripts/river/build.sh                  # everything, about two minutes

@@ -92,7 +92,7 @@ if what == 'lawn':
         g.sheet(f, 40, 8, c); g.sheet(lambda u, v: (*f(u, 1)[:2], f(u, 1)[2] - .3 * v - .05 * abs(np.sin(u * 50)) * v), 80, 2, c * .96)
         g.box((x, y, b + .72), (1.2, .7, .05), rgb('8a6a48'), WOOD); [g.box((x + dx, y + dy, b + .35), (.05, .05, .72), rgb('6a5238'), WOOD) for dx in (-.5, .5) for dy in (-.3, .3)]; [g.box((x + dx, y, b + .42), (.4, .4, .06), rgb('8a6a48'), WOOD) for dx in (-1, 1)]
     for a in ((18.2, 100, 3.4, 2.3, rgb('efe8db')), (25.0, 104, 3.6, 2.4, rgb('dcb9b1')), (29.6, 102, 3.6, 2.4, rgb('d8b0a8'))): tent(*a)
-    bx, by, bz = 16.6, 100., 8.0; g.ball((bx, by, bz), (1.55, 1.55, 1.6), rgb('e23434'), PLAIN, 22); g.tube([(bx, by, bz - 1.6), (bx + .1, by, z(bx, by))], .02, rgb('dddddd'), PLAIN, 5)
+    bx, by, bz = 16.6, 100., 8.0; g.ball((bx, by, bz), (1.55, 1.55, 1.6), rgb('e23434'), GLOW, 22); g.tube([(bx, by, bz - 1.6), (bx + .1, by, z(bx, by))], .02, rgb('dddddd'), PLAIN, 5)
     for x, y, h in ((13.6, 99, 8.2), (18.9, 97, 5.2), (12.9, 95.5, 5.6)):
         b = z(x, y); g.tube([(x, y, b), (x, y, b + h)], .03, rgb('d0d0cc'), PLAIN, 6); g.sheet(lambda u, v: (x + .03 + .4 * u, y + .12 * np.sin(u * 5 + v * 4) * u, b + h - .1 - 2.7 * v - .1 * u), 8, 16, rgb('d6292c'))
     # Green fence along the edge of the lawn.

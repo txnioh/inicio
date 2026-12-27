@@ -28,10 +28,10 @@ export function drawGrain(size = 512) {
   return out;
 }
 
-/** Towards the sun: from the left, a little behind whoever looks down the river. */
-export const SUN = [-.60, .62, .30] as const;
+/** Towards the sun: down the river and to the left, behind thin cloud and the branches of the climber. Backlight draws edges, lights leaves through and turns the peaks to silhouettes. */
+export const SUN = [-.407, .50, -.765] as const;
 
-const SHADE = /* glsl */`
+export const SHADE = /* glsl */`
 uniform vec3 eye; uniform float time, raw, clip;
 uniform highp sampler2DShadow nearMap, farMap, raftMap; uniform mat4 nearLight, farLight, raftLight;
 #define C(r,g,b) pow(vec3(r,g,b),vec3(2.2))
@@ -57,12 +57,12 @@ float sunny(vec3 p, float soft){
 export const LIGHT = /* glsl */`${SHADE}
 /** What light does to a plain colour: warm where the sun falls, blue where only the sky does. */
 vec3 lamp(vec3 n, float open, float lit){
-  vec3 shade=mix(vec3(.36,.40,.36),vec3(.50,.57,.66),n.y*.5+.5)*(.40+.60*open);
-  return mix(shade,vec3(1.14,1.07,.93)*(.70+.30*open),lit);
+  vec3 shade=mix(vec3(.34,.37,.36),vec3(.47,.56,.68),n.y*.5+.5)*(.36+.64*open);
+  return mix(shade,vec3(1.30,1.16,.92)*(.70+.30*open),lit);
 }
 vec3 heavens(vec3 v){
   float h=max(v.y,0.), s=max(0.,dot(v,SUN)); vec3 c=mix(C(.80,.85,.885),C(.915,.935,.955),smoothstep(.0,.50,h));
-  return c+C(1.,.95,.82)*(.10*pow(s,3.)+.10*pow(s,14.));
+  return c*.90+C(1.,.90,.72)*(.10*pow(s,6.)+.30*pow(s,30.)+.45*pow(s,260.));
 }
 /** Each range of peaks is paler and bluer than the one before it. */
 vec3 hazed(vec3 c, vec3 p){
@@ -71,12 +71,7 @@ vec3 hazed(vec3 c, vec3 p){
 }
 vec4 show(vec3 c, float a){
   if(raw>.5) return vec4(c,1.);
-  // Straight up to a gentle shoulder: the colours stay as they were mixed.
-  c=mix(c,1.-.3*exp(-(c-.7)/.3),step(.7,c));
-  c=mix(vec3(dot(c,vec3(.25,.65,.10))),c,1.10);
-  c=mix(c*12.92, 1.055*pow(max(c,vec3(.0031308)),vec3(1./2.4))-.055, step(.0031308,c));
-  c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
-  return vec4(c,a);
+  return vec4(sqrt(max(c,0.)*.25),a); // the lens (lens.ts) opens it again
 }
 /** The meadow: broad patches of teal, green and straw, the same for the ground and for the blades that grow on it. */
 vec3 meadow(vec2 q){
@@ -131,6 +126,7 @@ void main(){
   }
   // Fades between two levels of detail, and out of the way of the eye.
   float speck=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+  speck=fract(speck+floor(time*60.)*.618034); // another pattern in each frame, which the eye averages
   if(look.z<1.&&(look.z>=0.?speck>=look.z:speck<1.+look.z)) discard;
   if(raw<.5&&nearby<veil&&(nearby<veil*.62||speck>=smoothstep(veil*.45,veil,nearby))) discard;
   if(a<(raw>1.5?.5:.08)) discard;
@@ -145,7 +141,7 @@ void main(){
   // Tone: the sun on the cushion, the sky above it, and the brushwork of the single leaves.
   float tone=-.02+.20*open+.70*lit*(.45+.55*open)+(t.r-.70)*.46+(D.b-.5)*.10;
   // Leaves between the eye and the sun light up.
-  tone+=.16*cast_*pow(max(0.,dot(-v,SUN)),2.);
+  tone+=.34*cast_*pow(max(0.,dot(-v,SUN)),2.)*(.5+.5*open)+.22*cast_*pow(1.-abs(dot(n,v)),3.);
   vec3 c;
   if(grass){ c=meadow(root); c*=lamp(vec3(0.,1.,0.),.5+.5*t.b,cast_*.96)*(.80+.34*t.b+.25*(t.r-.7)); c+=C(.80,.80,.55)*.05*cast_*smoothstep(.45,1.,t.b); }
   else if(!leaf){
@@ -357,7 +353,7 @@ void main(){
   float inside=step(0.,min(min(g.x,1.-g.x),min(g.y,1.-g.y))), down=mix(3.,max(0.,-b.r),inside), deep=down/max(.40,v.y);
   float sun_=sunny(P+vec3(0.,.05,0.),2.4), wide=noised(p*.05).x;
   // Clear over the sand, then jade, then deep teal.
-  vec3 body=mix(C(.36,.56,.47),mix(C(.05,.32,.30),C(.13,.45,.40),smoothstep(.25,.75,wide)),1.-exp(-deep*.55));
+  vec3 body=mix(C(.36,.56,.47),mix(C(.04,.29,.27),C(.11,.41,.36),smoothstep(.25,.75,wide)),1.-exp(-deep*.55));
   vec2 stone=p+s*.25*min(deep,1.5); vec3 sand=mix(C(.34,.36,.24),C(.56,.53,.37),fbm(stone*.8)); sand+=C(.95,.95,.80)*.16*caustic(stone)*sun_;
   vec3 seen=mix(sand,body,1.-exp(-deep*vec3(1.9,1.15,1.25))); seen+=C(.60,.85,.76)*.05*caustic(p*.55)*sun_*exp(-down*.5);
   seen*=mix(vec3(.50,.62,.78),vec3(1.04,1.02,.96),sun_);
@@ -365,7 +361,7 @@ void main(){
   vec3 c=mix(seen,image,clamp(F,0.,.86));
   // Lines of light on the ripples, and sparks towards the sun.
   float line=noised(p*vec2(1.5,5.5)+warp*2.5+vec2(time*.2,time*.8)).x; c+=C(.80,.92,.90)*.06*smoothstep(.80,.88,line)*sun_*smoothstep(90.,20.,d)*(.4+.6*gust);
-  vec3 half_=normalize(v+SUN); float glint=pow(max(0.,dot(n,half_)),220.); c+=vec3(1.,.97,.90)*glint*sun_*.35;
+  vec3 half_=normalize(v+SUN); float glint=pow(max(0.,dot(n,half_)),220.); c+=vec3(1.,.97,.90)*glint*sun_*.9;
   vec2 cell=p*vec2(1.6,2.6); float star=hash(floor(cell)+floor(time*1.6+hash(floor(cell))*7.)*.13); vec2 o=fract(cell)-.5; c+=vec3(1.,.98,.9)*step(.988,star)*smoothstep(.16,.02,abs(o.x)+abs(o.y))*sun_*smoothstep(70.,25.,d)*.22;
   // Foam: a soft edge along the banks that comes and goes, and a line round the raft.
   float lap=down+.05*sin(time*.9+p.y*.5+p.x*.3)+.10*(noised(p*2.2+time*.15).x-.5); float foam=(smoothstep(.13,.07,lap)*.85+smoothstep(.05,.0,abs(lap-.24))*.35)*inside;
