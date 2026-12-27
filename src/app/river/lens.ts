@@ -71,7 +71,7 @@ void main(){
 
 export function lens(renderer: T.WebGLRenderer, shared: Record<string, T.IUniform>, light: boolean) {
   const LEVELS = 6, half = { type: T.HalfFloatType, depthBuffer: false } as const;
-  const film = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, samples: 4, depthTexture: new T.DepthTexture(16, 16, T.UnsignedIntType) });
+  const film = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, samples: 4, stencilBuffer: true, depthTexture: new T.DepthTexture(16, 16, T.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, T.DepthStencilFormat) });
   const shafts = new T.WebGLRenderTarget(16, 16, half), down = Array.from({ length: LEVELS }, () => new T.WebGLRenderTarget(16, 16, half)), up = down.slice(1).map(() => new T.WebGLRenderTarget(16, 16, half));
   const scene = new T.Scene(), eye = new T.Camera(), sheet = new T.BufferGeometry(); sheet.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const pass = (fragmentShader: string, uniforms: Record<string, T.IUniform>) => new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false });

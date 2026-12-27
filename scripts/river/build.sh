@@ -11,6 +11,7 @@ want foliage && "$PY" $S/foliage.py
 want boulders && "$PY" $S/boulders.py
 want world && "$PY" $S/world.py
 want props && { printf '%s\n' raft moored quay lawn bridge | xargs -P 5 -I{} sh -c "$B -P $S/props.py -- {} >$T/log-{}.txt 2>&1"; }
+want people && { printf '%s\n' 'wHead wJacket wLong' 'wCoat wTail wBob' 'mHead mJacket mShort' 'mCoat mPart' 'wVest wPack wPhone wHat mVest mPack mPhone mHat' | tr ' ' , | xargs -P 5 -I{} sh -c "$B -P $S/people.py -- {} >$T/log-{}.txt 2>&1"; }
 want pictures && { rm -f public/river/*.webp; "$PY" $S/bleed.py $T/tex/atlas.png 2048x1024 $T/tex/atlas-full.png; "$PY" $S/bleed.py $T/tex/leaf.png 1024x1024 $T/tex/leaf-full.png
   for n in atlas:sprays leaf:leaves; do cwebp -quiet -exact -sharp_yuv -q 84 -alpha_q 92 $T/tex/${n%:*}-full.png -o public/river/${n#*:}.webp & done; wait; }
 want pack && "$PY" $S/pack.py

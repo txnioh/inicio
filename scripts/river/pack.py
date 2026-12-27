@@ -15,6 +15,8 @@ for f in sorted(os.listdir(OUT + '/mesh')):
     m = dict(lo=lo.round(4).tolist(), size=(hi - lo).round(4).tolist(), n=len(p), count=len(idx), pos=put(np.c_[i16(p, lo, hi), np.zeros(len(p), '<u2')]), nor=put(np.c_[np.round(n * 127).clip(-127, 127).astype('i1'), np.zeros(len(p), 'i1')]), data=put(d), wide=len(p) > 65535)
     m['uv'] = put(np.round(uv * (65535 if uv.max() <= 1.001 and f[:-4] not in PROPS else 1)).astype('<u2'))
     m['index'] = put(idx.astype('<u4' if m['wide'] else '<u2')); info['meshes'][f[:-4]] = m
+    if 'skin' in z: m['skin'] = put(z['skin'][order])
+info['people'] = json.load(open(OUT + '/people.json'))
 w = np.load(OUT + '/world.npz'); a = w['plants']; kinds = list(w['kinds'])
 info['near'] = dict(x=-140, z=-370, nx=281, nz=501, h=put(i16(w['near'][::-1], -4, 16)), cover=put((w['cover'][::-1] * 255).astype('u1')), shore=put((w['shore'][::-1].clip(-12, 51.5) * 4 + 48).astype('u1')), right=put(w['right'][::-1].astype('u1')))
 far = w['far']; lo, hi = float(far.min()), float(far.max()); info['far'] = dict(rings=far.shape[0], spokes=far.shape[1], r0=120, r1=3600, lo=lo, hi=hi, h=put(i16(far, lo, hi)))

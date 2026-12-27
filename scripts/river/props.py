@@ -35,11 +35,6 @@ if what == 'raft':
     for x in (-1.25, 1.25): g.sheet(lambda u, v, x=x: (x + .004 * np.sin(v * 60), -2.1 + v * 4.05, 2.3 - u * .13 - .012 * np.sin(v * 44)), 2, 40, rgb('cdb088'))
     g.box((.1, -.75, 2.565), (.95, .62, .03), rgb('232b3d'), PLAIN, .06); [g.box((.1 + dx, -.75, 2.583), (.012, .6, .004), rgb('8f98a8'), PLAIN, .06) for dx in (-.32, -.16, 0, .16, .32)]
     chair(g, -.45, .2); chair(g, .42, .15)
-    g.person((-.45, .42, .13), .05, 'sit', '6a5878', '3f3e50', hair='2a201a', vest='d95038', shoes='8c2f28', cell=.024)
-    g.person((.42, .37, .13), -.12, 'sit', '58496a', '3b3b46', vest='3f4a62', shoes='b03a2e', cell=.024)
-    h = g.person((-.7, -3.05, .22), .1, 'pole', '33394a', '2b3040', vest='c23c2c', cell=.024)
-    g.tube([h + [-.25, -.5, -2.1], h, h + [.14, .28, 1.6]], .021, BAMBOO * .9, WOOD, 7, nodes=.5)
-    g.person((.35, 3.1, .22), -.35, 'crouch', 'd9d4ca', 'cfcabd', hair='ece6da', vest='e2382f', shoes='e4e0d8', cell=.024)
     for x in (-.3, .1): g.ball((x, -2.45, .4), (.2, .16, .18), rgb('c8402c'), CLOTH, 8)
     g.save('raft', floor=0.)
 if what == 'moored':
@@ -77,8 +72,6 @@ if what == 'quay':
     def parasol(x, y, z, R_, h, c):
         g.tube([(x, y, z), (x, y, z + h)], .03, rgb('c8c8c8'), PLAIN, 6); g.sheet(lambda u, v: (x + np.cos(u * 6.2832) * R_ * v, y + np.sin(u * 6.2832) * R_ * v, z + h - .42 * v ** 1.5 * R_ / 1.5 - .05 * abs(np.sin(u * 4 * 3.1416)) * v), 32, 6, c)
     parasol(16.6, 72, hgt(16.6, 72), 1.7, 2.35, rgb('d9d8d2'))
-    for x, y, t, l, po, tu, ex in ((13.2, 60.7, 'dcd7cf', '3a3d4a', 'sit', 2.6, {}), (9.4, 67.5, '35425a', '2f3546', 'stand', 2.4, {}), (10.1, 67.9, '3f5670', '343a4c', 'phone', 2.9, {}), (9.9, 69.0, '454a5c', '30343f', 'stand', .4, {}), (7.4, 73.4, 'e6b93a', '353a4a', 'phone', 2.5, {}), (9.2, 74.6, '464a58', '8b8577', 'walk', 3.0, {}), (10.4, 75.0, 'e2b83e', '343a4c', 'stand', 1.4, {}), (11.2, 76.2, 'b9d7dc', '383e50', 'stand', 3.6, {}), (11.9, 77.5, '4a4f64', '333848', 'walk', .5, {}), (21.6, 70.4, '353b4a', '353b4a', 'walk', 2.2, {}), (8.4, 92, 'd9d2c8', '30343c', 'walk', .3, {}), (9.6, 94, '7c8791', '383e50', 'walk', 3.1, {})):
-        z = .62 if y < 62 else max(hgt(x, y), 1.8); g.person((x, y, z - (.02 if po != 'sit' else 0)), tu, po, t, l, cell=.024, hair=['15120f', '2a1d15', '1c1613'][r.integers(3)], size=r.uniform(1.58, 1.78))
     g.box((13.2, 60.55, .82), (.42, .42, .42), rgb('b08a5a'), WOOD)
     for x, y in ((9.2, 88), (8.3, 101)): z = hgt(x, y); g.tube([(x, y, z), (x, y, z + 5.2)], .06, rgb('b9bcbb'), PLAIN, 8); g.box((x + .3, y, z + 5), (.7, .12, .1), rgb('d5d6d3')); g.box((x, y - .1, z + 3.4), (.3, .2, .45), rgb('dcdcd8'))
     g.box((8.9, 85.5, hgt(8.9, 85.5) + .6), (.9, .5, 1.2), rgb('e2e3df'), PLAIN); g.save('quay', floor=0., rays=40)
@@ -99,7 +92,6 @@ if what == 'lawn':
     f = np.array([(17.5, 90), (20, 85.5), (23, 81.5), (26.5, 78), (30.5, 75.5)]); t = np.linspace(0, 4, 21); fx = np.interp(t, range(5), f[:, 0]); fy = np.interp(t, range(5), f[:, 1]); top = [(x, y, z(x, y) + 1.05) for x, y in zip(fx, fy)]
     g.tube(top, .035, rgb('5a9a7a'), PLAIN, 6); g.tube([(x, y, h - .45) for x, y, h in top], .025, rgb('5a9a7a'), PLAIN, 6); [g.tube([(x, y, h - 1.3), (x, y, h + .06)], .04, rgb('5a9a7a'), PLAIN, 6) for x, y, h in top]
     # The long white slide of a marquee, right of the tents.
-    for x, y, t, l, po, tu in ((17.8, 98.3, '3a4a3c', '363c4c', 'stand', 1), (18.9, 98.0, 'a83a34', '363c4c', 'stand', 2.4), (24.3, 98.4, 'd9d4c6', '3a3f4a', 'walk', 1.5), (25.2, 97.6, '4a5264', '383e50', 'stand', 3), (26.0, 101.3, '8a2f3c', '383e50', 'phone', 2), (28.3, 99.6, 'c9c4bb', '404658', 'stand', 4), (24.2, 86.6, 'd8d8d4', '404658', 'walk', 1.8), (22.6, 88.2, '434959', '404658', 'sit', 3.2), (25.0, 87.5, '8496a2', '404658', 'phone', 2.6)): g.person((x, y, z(x, y)), tu, po, t, l, cell=.03, size=r.uniform(1.55, 1.78))
     # Landing on the left bank: a long shed on posts, life jackets hanging from it.
     for k in range(5):
         x, y = -25.6 + k * .55, 104 - k * 3.4
@@ -107,7 +99,6 @@ if what == 'lawn':
         if k < 4:
             g.box((x + .27, y - 1.7, 3.42), (3.6, 3.6, .07), rgb('a89b88'), WOOD, .16, .6); g.box((x + .27, y - 1.7, .55), (3.2, 3.6, .09), rgb('8b7a60'), WOOD, .16, .6)
             for j in range(7): g.ball((x + 1.62 + .08 * j, y - .4 - j * .45, 1.75 + r.normal(0, .06)), (.12, .19, .3), rgb('d9472c') * r.uniform(.8, 1.12), CLOTH, 8)
-    for k in range(3): g.person((-23.6 + k * .7, 98 - k * 2.6, .62), 1.2 + k, ['stand', 'phone', 'sit'][k], ['454c5e', 'b5402e', '3a4152'][k], '363c4c', cell=.046)
     g.save('lawn', floor=None, rays=40)
 if what == 'bridge':
     # A single stone arch; whoever looks stands behind its parapet.

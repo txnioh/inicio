@@ -4,14 +4,17 @@ import {
   solidFragment, solidVertex, veilFragment, veilVertex, waterFragment, waterVertex,
 } from './light';
 import { lens } from './lens';
+import { crowd, type Skeletons } from './people';
+import { cast } from './cast';
 
 /** In metres: x to the right, y up from the water, z towards the bridge. The models come from scripts/river. */
-type Model = { lo: number[]; size: number[]; n: number; count: number; pos: number; nor: number; data: number; uv: number; index: number; wide: boolean };
+type Model = { lo: number[]; size: number[]; n: number; count: number; pos: number; nor: number; data: number; uv: number; index: number; wide: boolean; skin?: number };
 type Info = {
   meshes: Record<string, Model>; plants: { kind: string; lod: number; n: number; at: number }[];
   near: { x: number; z: number; nx: number; nz: number; h: number; cover: number; shore: number; right: number };
   far: { rings: number; spokes: number; r0: number; r1: number; lo: number; hi: number; h: number };
   stones: { n: number; at: number };
+  people: Skeletons;
 };
 /** Models of each plant from the most to the least detailed, and how far away each one takes over. */
 const PLANTS: Record<string, { models: string[]; reach: number[]; radius: number; mirror: boolean }> = {
@@ -95,6 +98,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Int8Array(buffer, start + m.nor, m.n * 4), 4), 3, 0, true));
     g.setAttribute('data', new T.BufferAttribute(new Uint8Array(buffer, start + m.data, m.n * 4), 4, true));
     g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(buffer, start + m.uv, m.n * 2), 2, !plain));
+    if (m.skin !== undefined) { const skin = new T.InterleavedBuffer(new Uint8Array(buffer, start + m.skin, m.n * 8), 8); g.setAttribute('joints', new T.InterleavedBufferAttribute(skin, 4, 0)); g.setAttribute('weights', new T.InterleavedBufferAttribute(skin, 4, 4, true)); }
     g.setIndex(new T.BufferAttribute(m.wide ? new Uint32Array(buffer, start + m.index, m.count) : new Uint16Array(buffer, start + m.index, m.count), 1));
     return g;
   }
@@ -257,6 +261,17 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     if (Math.hypot(x - sorted.x, z - sorted.z) > 6) sorted.copy(camera.position);
   }
 
+  // --- People -----------------------------------------------------------------------------
+  const bamboo = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: solidFragment, uniforms: shared }));
+  const folk = crowd(cast(raft, second, heightAt), {
+    info: info.people, model, scene, shared, sun: SUN, still, ground: heightAt, keep,
+    pole(geometry) { // a plain rod takes the look of wood
+      const n = geometry.getAttribute('position').count;
+      if (!geometry.hasAttribute('data')) { geometry.setAttribute('data', new T.BufferAttribute(new Uint8Array(n * 4).map((_, i) => [176, 142, 88, 255][i % 4]), 4, true)); geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2).map((_, i) => i % 2 ? 0 : 3), 2)); }
+      const mesh = add(geometry, bamboo); mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; mesh.frustumCulled = false; return mesh;
+    },
+  });
+
   // --- Sky and water ----------------------------------------------------------------------
   const dome = add(keep(new T.BoxGeometry(2, 2, 2)), keep(new T.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: shared, side: T.BackSide, depthWrite: false, depthFunc: T.LessEqualDepth })));
   dome.frustumCulled = false; dome.renderOrder = 9;
@@ -334,7 +349,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     limits(); wake();
   }
 
-  let frame = 0, last = 0, poled = 0, ring = 0, idle = false, turn = 0, late = 0, slow = 0, frames = 0, locked = false;
+  let frame = 0, last = 0, poled = 0, ring = 0, idle = false, turn = 0, late = 0, slow = 0, frames = 0, locked = false, hushed = false;
   const wake = () => { if (idle || !frame) { idle = false; cancelAnimationFrame(frame); last = performance.now(); frame = requestAnimationFrame(draw); } };
   const splash = (x: number, z: number, strength: number) => rings[ring++ % RINGS].set(x, z, shared.time.value, strength);
   const inverse = new T.Matrix4(), flip = new T.Matrix4().makeScale(1, -1, 1), half = new T.Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
@@ -350,7 +365,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
       }
     }
     last = ms;
-    if (!still) shared.time.value += dt;
+    if (!still && !hushed) shared.time.value += dt;
     const k = still ? 1 : 1 - Math.exp(-dt * 4), t = shared.time.value;
     steer(dt);
     for (const key of Object.keys(now) as (keyof typeof now)[]) now[key] += (want[key] - now[key]) * k;
@@ -363,6 +378,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     second.position.z = -128 + (still ? 0 : 5 * Math.sin(t * .05)); second.rotation.y = Math.PI + .15;
     if (!still && t - poled > 5.5) { poled = t; splash(raft.position.x - 1.9, raft.position.z - 3, .5); }
     raft.updateMatrixWorld(); light.raftLight.value.copy(raftShade).multiply(inverse.copy(raft.matrixWorld).invert());
+    second.updateMatrixWorld(); folk.move(t, still || hushed ? 0 : dt, camera, Math.atan(Math.hypot(halfX, halfY)));
     choose();
     renderer.info.reset();
     // First the valley as the water sees it: every other frame, for the water looks it up where it was drawn.
@@ -436,6 +452,10 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     look, go, hold, home,
     /** For the checks: stand somewhere at once, draw at a fixed size, and what a frame holds. */
     stand(at: Partial<typeof now>) { Object.assign(want, at); Object.assign(now, at); wake(); },
+    beside(i: number, far: number, around: number, y = 1.3) {
+      const f = folk.folks[i], e = f.root.elements, a = Math.atan2(e[8], e[10]) + around; this.stand({ x: e[12] - Math.sin(a) * far, z: e[14] - Math.cos(a) * far, y: e[13] + y, yaw: a + Math.PI, pitch: 0 });
+    },
+    phase: (i: number) => folk.folks[i].phase, hush(on: boolean) { hushed = on; },
     fix(value: number) { ratio = value; locked = true; resize(); },
     get cost() { return { ...renderer.info.render, ratio: renderer.getPixelRatio(), detail }; },
     dispose() { cancelAnimationFrame(frame); watch.disconnect(); listeners.abort(); trash.reverse().forEach(thing => thing.dispose()); release(); },

@@ -180,7 +180,7 @@ does not show, such as the bridge under the viewer and the valley behind, is mad
 `scripts/river` builds it with Blender: bunches of leaves as masks without colour
 (`sprays.py`), trees and bamboo in up to four levels of detail (`plants.py`), boulders
 (`boulders.py`), the valley, its peaks and where everything stands (`world.py`), the raft,
-landing, people and bridge with the open sky each corner sees (`props.py`, `solid.py`) and
+landing and bridge with the open sky each corner sees (`props.py`, `solid.py`) and
 the climber in front (`foliage.py`). `pack.py` joins them in `public/river/river.bin`.
 
 In the page, `light.ts` has the shaders: a veiled sun ahead and to the left, so that peaks turn
@@ -188,6 +188,12 @@ to silhouettes and leaves light through, and three hand-picked tones for each
 kind of leaf and stone. `scene.ts` has the rest. Shade is drawn once into three maps (river,
 peaks, raft), since only the raft moves and its map travels with it. The river is drawn from
 a second view from below, and slow machines get fewer pixels.
+
+`people.py` models the people: two bodies, five heads of hair, four sets of clothes and what they
+carry, each vertex tied to 28 bones. `people.ts` moves them. Their walk and proportions were
+measured frame by frame on the adventure game the style comes from. Feet are placed first and
+the legs solved to reach them, so they never slide; hair and coats are springs. `cast.ts` says
+who is there, dressed how, and where they go.
 
 `lens.ts` is the camera. The valley is drawn on a film with room above white, and then come
 shafts of light (a walk through the shade map in the haze), a glow made of a pyramid of blurs
