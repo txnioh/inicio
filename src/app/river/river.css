@@ -1,4 +1,4 @@
-.river-page { position: fixed; inset: 0; overflow: hidden; background: #c4ecec; }
+.river-page { position: fixed; inset: 0; overflow: hidden; background: #d3dde4; }
 .river-page canvas { display: block; width: 100%; height: 100%; opacity: 0; touch-action: none; cursor: grab; outline: none; transition: opacity 900ms ease; }
 .river-page[data-ready='true'] canvas { opacity: 1; }
 .river-page canvas:active { cursor: grabbing; }

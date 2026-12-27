@@ -19,13 +19,10 @@ const PLANTS: Record<string, { models: string[]; reach: number[]; radius: number
   broad: { models: ['broadA_0', 'broadA_1', 'broadA_2', 'broadA_3'], reach: [26, 75, 180, 9999], radius: 7, mirror: true },
   broadB: { models: ['broadB_0', 'broadB_1', 'broadB_2', 'broadB_3'], reach: [26, 75, 180, 9999], radius: 7, mirror: true },
   dry: { models: ['dry_0', 'dry_1', 'dry_2', 'dry_3'], reach: [28, 80, 200, 9999], radius: 7, mirror: true },
-  tall: { models: ['tall_0', 'tall_1'], reach: [260, 9999], radius: 8, mirror: false },
   shrub: { models: ['shrub_0', 'shrub_1'], reach: [34, 260], radius: 2.5, mirror: true },
   flower: { models: ['flower_0'], reach: [190], radius: 1.5, mirror: false },
   grass: { models: ['grass_0'], reach: [105], radius: 1, mirror: false },
   reed: { models: ['reed_0'], reach: [190], radius: 2, mirror: true },
-  lotus: { models: ['lotus_0'], reach: [230], radius: 2.5, mirror: false },
-  lotusB: { models: ['lotusB_0'], reach: [230], radius: 2.5, mirror: false },
 };
 const RINGS = 6, EYE = 14.5, HOME = { x: 0, y: EYE, z: 0 };
 const { clamp, smoothstep } = T.MathUtils;
@@ -37,7 +34,7 @@ async function unpack(response: Response) {
 }
 
 export async function river(canvas: HTMLCanvasElement, still: boolean, signal: AbortSignal, onProgress: (part: number) => void, onMove: () => void) {
-  const pictures = ['sprays', 'leaves', 'clouds'] as const;
+  const pictures = ['sprays', 'leaves'] as const;
   let done = 0;
   const got = <V,>(value: V) => { onProgress(++done / (pictures.length + 2)); return value; };
   const get = async (file: string) => {
@@ -56,7 +53,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   let renderer: T.WebGLRenderer;
   try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (error) { release(); throw error; }
   renderer.outputColorSpace = T.LinearSRGBColorSpace; // the shaders end in the screen's colours themselves
-  renderer.setClearColor(0xc4ecec); renderer.autoClear = false; renderer.info.autoReset = false;
+  renderer.setClearColor(0xd3dde4); renderer.autoClear = false; renderer.info.autoReset = false;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(50, 1, .12, 5200), mirrorCamera = new T.PerspectiveCamera();
   scene.matrixWorldAutoUpdate = true;
   camera.layers.enable(1); mirrorCamera.layers.enable(2); // 0: seen twice, 1: only directly, 2: only in the water
@@ -100,11 +97,10 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     g.setIndex(new T.BufferAttribute(m.wide ? new Uint32Array(buffer, start + m.index, m.count) : new Uint16Array(buffer, start + m.index, m.count), 1));
     return g;
   }
-  const shapes = new Map<string, T.BufferGeometry>(), shape = (name: string) => { const g = model(name); shapes.set(name, g); return g; };
   const solid = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: solidFragment, uniforms: shared, side: T.DoubleSide }));
   const outline = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: outlineFragment, uniforms: shared, side: T.BackSide, defines: { OUTLINE: 1 } }));
   const rock = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: rockFragment, uniforms: shared }));
-  const CASTS = 4, TOWER = 5; // layers of what throws shade, near and far
+  const CASTS = 4, HILLS = 5; // layers of what throws shade, near and far
   const add = (geometry: T.BufferGeometry, material: T.Material, layer = 0) => {
     const mesh = new T.Mesh(geometry, material); mesh.layers.set(layer); scene.add(mesh); return mesh;
   };
@@ -114,7 +110,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   // Forward is +d in the models, that is -z.
   raft.position.set(7.2, 0, -39.2); second.position.set(.6, 0, -128); second.rotation.y = -.08;
   // What is written on the sign of the towpath and on the balloon.
-  function words(lines: string[], width: number, height: number, color: string, at: [number, number, number], bend = 0) {
+  function words(lines: string[], width: number, height: number, color: string, at: [number, number, number], bend = 0, turn = 0) {
     const paper = document.createElement('canvas'); paper.width = 512; paper.height = Math.round(512 * height / width);
     const pen = paper.getContext('2d')!, size = Math.min(paper.height / lines.length * .72, 512 / Math.max(...lines.map(line => line.length)) * .86);
     pen.fillStyle = color; pen.font = `600 ${size}px "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif`; pen.textAlign = 'center'; pen.textBaseline = 'middle';
@@ -122,25 +118,20 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     const texture = keep(new T.CanvasTexture(paper)); texture.anisotropy = 4;
     const sheet = keep(new T.PlaneGeometry(width, height, bend ? 16 : 1, bend ? 8 : 1));
     if (bend) { const p = sheet.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, Math.sqrt(Math.max(0, bend * bend - p.getX(i) ** 2 - p.getY(i) ** 2)) - bend); }
-    const mesh = add(sheet, keep(new T.MeshBasicMaterial({ map: texture, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })), 1); mesh.position.set(...at); mesh.renderOrder = 10;
+    const mesh = add(sheet, keep(new T.MeshBasicMaterial({ map: texture, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })), 1); mesh.position.set(...at); mesh.rotation.y = turn; mesh.renderOrder = 10;
   }
-  words(['工作区域', '禁止垂钓'], 1.2, .64, '#fff1cf', [16.68, 2.05, -35.12]);
-  words(['阳朔'], 1.8, 1.05, '#ffe2a0', [16.6, 8.2, -89.27], 1.74);
+  words(['工作区域', '禁止垂钓'], 1.2, .64, '#f4f1e8', [16.68, 2.05, -35.12]);
+  words(['阳朔'], 2., 1.15, '#7a1216', [16.6 - Math.sin(.16) * 1.62, 8.05, -100 + Math.cos(.16) * 1.62], 1.6, -.16);
   const moored = new T.InstancedMesh(model('moored'), solid, 13); trash.push(moored);
   const put = new T.Object3D();
   for (let i = 0; i < 13; i++) {
-    const t = i / 12; put.position.set(-21.6 + 9.8 * t ** 1.25 + (i % 3) * .25, 0, -106 + 44 * t); put.rotation.set(0, -1.15 + .5 * t + Math.sin(i * 7.7) * .12, 0); put.updateMatrix(); moored.setMatrixAt(i, put.matrix);
+    const t = i / 12; put.position.set(-24 + 12 * t ** 1.2 + (i % 3) * .25, 0, -106 + 44 * t); put.rotation.set(0, -1.15 + .5 * t + Math.sin(i * 7.7) * .12, 0); put.updateMatrix(); moored.setMatrixAt(i, put.matrix);
   }
   moored.layers.enable(CASTS); scene.add(moored);
 
-  // --- Rock -------------------------------------------------------------------------------
+  // --- Boulders ---------------------------------------------------------------------------
   const stones = new Float32Array(buffer, start + info.stones.at, info.stones.n * 7), boulders: number[][] = [[], [], []];
-  for (let i = 0; i < info.stones.n; i++) {
-    const [kind, x, y, z, w, h, turn] = stones.subarray(i * 7, i * 7 + 7);
-    if (kind > 5) { boulders[kind - 6].push(i); continue; }
-    const away = Math.hypot(x, z), name = `peak${kind}_${away > 1000 ? 1 : 0}`, tower = add(shapes.get(name) ?? shape(name), rock);
-    tower.position.set(x, y, z); tower.scale.set(w, h, w); tower.rotation.y = turn; tower.layers.enable(TOWER);
-  }
+  for (let i = 0; i < info.stones.n; i++) boulders[stones[i * 7]].push(i);
   boulders.forEach((list, kind) => {
     const mesh = new T.InstancedMesh(model(`rock${kind}`), rock, list.length); trash.push(mesh); mesh.layers.enable(CASTS); scene.add(mesh);
     list.forEach((i, k) => { const [, x, y, z, w, h, turn] = stones.subarray(i * 7, i * 7 + 7); put.position.set(x, y, z); put.scale.set(w, h, w); put.rotation.set(0, turn, 0); put.updateMatrix(); mesh.setMatrixAt(k, put.matrix); });
@@ -155,7 +146,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     return -4 + 20 / 65535 * ((nearH[k] * (1 - a) + nearH[k + 1] * a) * (1 - b) + (nearH[k + near.nx] * (1 - a) + nearH[k + near.nx + 1] * a) * b);
   };
   const groundMaterial = keep(new T.ShaderMaterial({ vertexShader: groundVertex, fragmentShader: groundFragment, uniforms: shared, side: T.DoubleSide }));
-  function land(columns: number, rows: number, at: (i: number, j: number) => [number, number, number], data?: (k: number) => [number, number, number]) {
+  function land(columns: number, rows: number, at: (i: number, j: number) => [number, number, number], layer: number, data?: (k: number) => [number, number, number]) {
     const position = new Float32Array(columns * rows * 3), extra = new Float32Array(columns * rows * 3), index = new Uint32Array((columns - 1) * (rows - 1) * 6);
     for (let j = 0, k = 0, q = 0; j < rows; j++) for (let i = 0; i < columns; i++, k++) {
       position.set(at(i, j), k * 3); extra.set(data ? data(k) : [1, 99, 0], k * 3);
@@ -176,15 +167,15 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
       }
       if (!part.length) continue;
       const piece = keep(new T.BufferGeometry()); piece.setAttribute('position', positions); piece.setAttribute('normal', normals); piece.setAttribute('data', extras); piece.setIndex(new T.BufferAttribute(new Uint32Array(part), 1));
-      piece.boundingBox = box; piece.boundingSphere = box.getBoundingSphere(new T.Sphere()); add(piece, groundMaterial).layers.enable(CASTS);
+      piece.boundingBox = box; piece.boundingSphere = box.getBoundingSphere(new T.Sphere()); add(piece, groundMaterial).layers.enable(layer);
     }
   }
-  land(near.nx, near.nz, (i, j) => [near.x + i, -4 + nearH[j * near.nx + i] / 65535 * 20, near.z + j], k => [cover[k] / 255, (shore[k] - 48) / 4, rightBank[k]]);
+  land(near.nx, near.nz, (i, j) => [near.x + i, -4 + nearH[j * near.nx + i] / 65535 * 20, near.z + j], CASTS, k => [cover[k] / 255, (shore[k] - 48) / 4, rightBank[k]]);
   const farH = new Uint16Array(buffer, start + far.h, far.rings * far.spokes);
   land(far.spokes, far.rings, (i, j) => {
     const a = i / (far.spokes - 1) * 2 * Math.PI, r = far.r0 * (far.r1 / far.r0) ** (j / (far.rings - 1));
     return [Math.sin(a) * r, far.lo + farH[j * far.spokes + i] / 65535 * (far.hi - far.lo), -Math.cos(a) * r];
-  });
+  }, HILLS);
   const bedData = new Uint16Array(count * 2);
   for (let k = 0; k < count; k++) { bedData[k * 2] = T.DataUtils.toHalfFloat(-4 + nearH[k] / 65535 * 20); bedData[k * 2 + 1] = T.DataUtils.toHalfFloat(cover[k] / 255); }
   const bed = keep(new T.DataTexture(bedData, near.nx, near.nz, T.RGFormat, T.HalfFloatType)); bed.minFilter = bed.magFilter = T.LinearFilter; bed.needsUpdate = true;
@@ -267,21 +258,18 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   // --- Sky and water ----------------------------------------------------------------------
   const dome = add(keep(new T.BoxGeometry(2, 2, 2)), keep(new T.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: shared, side: T.BackSide, depthWrite: false, depthFunc: T.LessEqualDepth })));
   dome.frustumCulled = false; dome.renderOrder = 9;
-  // Clouds stand round the valley, mist lies at the feet of the towers, and petals pass by.
+  // Mist lies at the feet of the peaks, and now and then a leaf falls.
   const over = { transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.SrcAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor } as const;
   let seed = 7; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   function sheets(list: number[][], vertexShader: string, fragmentShader: string, options: T.ShaderMaterialParameters, order: number, layer: number) {
     const g = keep(new T.InstancedBufferGeometry()), plane = keep(new T.PlaneGeometry(1, 1)); g.index = plane.index; Object.assign(g.attributes, plane.attributes); g.instanceCount = list.length;
     g.setAttribute('spot', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(l => l.slice(0, 4))), 4)); if (list[0].length > 4) g.setAttribute('more', new T.InstancedBufferAttribute(new Float32Array(list.flatMap(l => l.slice(4))), 4));
-    const mesh = add(g, keep(new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...shared, map: { value: map.clouds } }, ...options })), layer); mesh.frustumCulled = false; mesh.renderOrder = order;
+    const mesh = add(g, keep(new T.ShaderMaterial({ vertexShader, fragmentShader, uniforms: shared, ...options })), layer); mesh.frustumCulled = false; mesh.renderOrder = order;
   }
-  const CLOUDS = [[-.52, 240, 1900, 1, 0], [.02, 330, 1500, -1, 1], [.50, 420, 1700, 1, 3], [.26, 900, 760, 1, 5], [-.22, 1040, 900, 1, 2], [-.95, 260, 2300, 1, 4], [1.0, 280, 2100, 1, 0], [.72, 1150, 820, -1, 4]];
-  while (CLOUDS.length < 19) { const k = CLOUDS.length; CLOUDS.push([1.45 + (k - 8) / 11 * 3.5, k % 3 ? 250 + random() * 150 : 850 + random() * 400, k % 3 ? 1500 + random() * 900 : 700 + random() * 400, k % 2 ? 1 : -1, k % 6]); }
-  sheets(CLOUDS.map(([a, y, w, turn, cell]) => [a, y, w, w / 2, cell, turn, .00035, 1]), veilVertex, veilFragment, { ...over, defines: { CLOUD: 1 } }, 9.5, 0);
-  const MIST = Array.from({ length: 26 }, (_, k) => { const a = k < 17 ? -.62 + 1.24 * (k + random() * .7) / 17 : .8 + random() * 4.7, d = k % 3 ? 420 + random() * 420 : 900 + random() * 700, w = d * (.42 + random() * .35); return [Math.sin(a) * d, -Math.cos(a) * d, w, 22 + d * .035, 1 + random() * d * .02, random() * 40, 0, .6]; });
+  const MIST = Array.from({ length: 26 }, (_, k) => { const a = k < 17 ? -.62 + 1.24 * (k + random() * .7) / 17 : .8 + random() * 4.7, d = k % 3 ? 420 + random() * 420 : 900 + random() * 700, w = d * (.42 + random() * .35); return [Math.sin(a) * d, -Math.cos(a) * d, w, 16 + d * .03, 1 + random() * d * .01, random() * 40, 0, .42]; });
   MIST.sort((a, b) => Math.hypot(b[0], b[1]) - Math.hypot(a[0], a[1]));
   sheets(MIST, veilVertex, veilFragment, over, 9.6, 1);
-  if (!still) sheets(Array.from({ length: 150 }, () => [random(), random(), random(), random()]), petalVertex, petalFragment, { side: T.DoubleSide }, 7, 1);
+  if (!still) sheets(Array.from({ length: 46 }, () => [random(), random(), random(), random()]), petalVertex, petalFragment, { side: T.DoubleSide }, 7, 1);
 
   const target = keep(new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType, samples: 2 }));
   const rings = Array.from({ length: RINGS }, () => new T.Vector4(0, 0, -100, 0)), mirror = new T.Matrix4();
@@ -308,7 +296,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     renderer.setRenderTarget(blank); renderer.clear(); // so that it exists before anything reads it
     scene.updateMatrixWorld(); chooseAll();
     shadeFrom(shades.near, light.nearLight.value, new T.Vector3(0, 0, -72), 118, 190, CASTS);
-    shadeFrom(shades.far, light.farLight.value, new T.Vector3(60, 0, -650), 1350, 2600, TOWER);
+    shadeFrom(shades.far, light.farLight.value, new T.Vector3(60, 0, -650), 1350, 2600, HILLS);
     raft.position.set(7.2, .02, -39.2); raft.rotation.set(0, Math.PI + .5, 0); raft.updateMatrixWorld(); raft.layers.enable(6);
     raftShade.copy(shadeFrom(shades.raft, light.raftLight.value, raft.position, 5.4, 12, 6)).multiply(raft.matrixWorld);
     light.nearMap.value = shades.near.depthTexture; light.farMap.value = shades.far.depthTexture; light.raftMap.value = shades.raft.depthTexture;
@@ -333,9 +321,10 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     renderer.setPixelRatio(pixels()); renderer.setSize(width, height, false);
     const small = Math.min(1, Math.sqrt(9e5 / (width * height)));
     target.setSize(Math.round(width * small), Math.round(height * small)); turn = 0;
-    halfX = Math.min(.80, .62 * aspect, aspect < 1 ? .62 * aspect : .47 * aspect); halfY = halfX / aspect;
+    // Upright, exactly what the photograph holds from top to bottom; wide, the same place with more to each side.
+    halfY = aspect < .8 ? .721 : Math.min(.721, .84 / aspect); halfX = halfY * aspect;
     camera.aspect = aspect; camera.fov = 2 * Math.atan(halfY) * 180 / Math.PI; camera.updateProjectionMatrix();
-    home0.yaw = aspect < .75 ? -.06 : .02; home0.pitch = aspect < .75 ? -.10 : -.135;
+    home0.yaw = aspect < .7 ? -.03 : 0; home0.pitch = -.0324 - .075 * smoothstep(aspect, .8, 1.5);
     if (home) { Object.assign(want, home0); Object.assign(now, home0); }
     limits(); wake();
   }

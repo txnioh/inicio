@@ -170,23 +170,23 @@ motion uses a still composition and disables inertia and transitions.
 ## River
 
 `/river` is a bend of the river at Yangshuo, modelled in 3D from one phone photo and drawn
-with three.js in the manner of an anime adventure game. The look follows what miHoYo has told
-about Genshin Impact's Liyue, whose karst comes from the same region: fresh, bright and clean,
-never dirty, noisy or dark. No material of the game is used. The camera was read off the photo
-(horizon, lens, 14.5 m above the water), and the river, landing, raft and summits stand where
-it shows them; the pavilions, lanterns, lotus, bridge and the valley behind are made up.
+with three.js in the manner of an anime adventure game (what miHoYo has told about Genshin
+Impact: fresh, bright and clean). No material of the game is used. The photo decides what is
+there: its camera was read off the picture (horizon, lens, 14.5 m above the water), and an
+upright window opens on the same frame. Peaks, banks, landing, raft, tents, balloon and
+branches stand where it shows them, in its colours and under its cloudy sky. Only what it
+does not show, such as the bridge under the viewer and the valley behind, is made up.
 
-`scripts/river` builds it with Blender: bunches of leaves (`sprays.py`) and heaped clouds
-(`clouds.py`) as masks without colour, trees made of soft cushions in up to four levels of
-detail (`plants.py`), the towers of rock and boulders (`peaks.py`), the valley and where
-everything stands (`world.py`), the raft, landing, people and bridge with the open sky each
-corner sees (`props.py`, `solid.py`) and the climber in front (`foliage.py`). `pack.py` joins
-them in `public/river/river.bin`.
+`scripts/river` builds it with Blender: bunches of leaves as masks without colour
+(`sprays.py`), trees and bamboo in up to four levels of detail (`plants.py`), boulders
+(`boulders.py`), the valley, its peaks and where everything stands (`world.py`), the raft,
+landing, people and bridge with the open sky each corner sees (`props.py`, `solid.py`) and
+the climber in front (`foliage.py`). `pack.py` joins them in `public/river/river.bin`.
 
-In the page, `light.ts` has the shaders: one warm sun, blue shade, and three hand-picked tones
-for each kind of leaf, rock and stone. `scene.ts` has the rest. Shade is drawn once into three
-maps (river, towers, raft), since only the raft moves and its map travels with it. The river
-is drawn from a second view from below, and slow machines get fewer pixels.
+In the page, `light.ts` has the shaders: a veiled sun, and three hand-picked tones for each
+kind of leaf and stone. `scene.ts` has the rest. Shade is drawn once into three maps (river,
+peaks, raft), since only the raft moves and its map travels with it. The river is drawn from
+a second view from below, and slow machines get fewer pixels.
 
 ```bash
 scripts/river/build.sh                  # everything, about two minutes

@@ -41,7 +41,7 @@ class Plant:
 def bamboo(name, seed, culms, cards, size, stems, seg=2):
     g = Plant(seed); r = g.r; H = 13.; paths = []
     for c in range(culms):
-        a = r.random() * 6.283; lean = r.uniform(.12, 1.) ** .8; h = H * r.uniform(.68, 1.05) * (1 - .22 * lean); b = np.array([np.cos(a), np.sin(a), 0]) ; base = b * r.uniform(.1, 1.3)
+        a = r.random() * 6.283; lean = r.uniform(.12, 1.) ** .8; h = H * r.uniform(.76, .97) * (1 - .22 * lean); b = np.array([np.cos(a), np.sin(a), 0]) ; base = b * r.uniform(.1, 1.3)
         t = np.linspace(0, 1, 9)[:, None]; reach = lean * h * .5
         paths.append((base + b * reach * t ** 2.1 + np.array([0, 0, 1]) * h * (t - .17 * lean * t ** 4), b))
     def occ(p):
@@ -55,7 +55,7 @@ def bamboo(name, seed, culms, cards, size, stems, seg=2):
             t = .2 + .8 * ((j + r.random()) / n) ** .85; i = min(7, int(t * 8)); at = p[i] + (p[i + 1] - p[i]) * (t * 8 - i)
             a = r.random() * 6.283; o = np.array([np.cos(a), np.sin(a), 0]) * .8 + b * .7
             way = o * r.uniform(.6, 1.1) + [0, 0, r.uniform(-.55, .55)]
-            if t > .93: way = (p[8] - p[6]) / 2.2 + b * .3 + r.normal(0, .35, 3) - [0, 0, .25]
+            if t > .93: way = (p[8] - p[6]) / 2.2 + b * .3 + r.normal(0, .35, 3) - [0, 0, .75]
             g.card(at, way, size * r.uniform(.7, 1.2) * (1.2 - .55 * t), CELLS['bamboo'][r.integers(2)], o + [0, 0, .75], occ, .85, .42, seg, tint=tone, loose=.4)
     g.save(name)
 
@@ -86,37 +86,6 @@ def tuft(name, seed, n, size, cell, wide=1.3, spread=.3):
         a = k * np.pi / n + g.r.normal(0, .2); o = np.array([np.cos(a), np.sin(a), 0]); g.card(o * g.r.normal(0, spread) - [0, 0, .06], [g.r.normal(0, .12), g.r.normal(0, .12), 1], size * g.r.uniform(.8, 1.2), cell, o * .3 + [0, 0, 1], lambda p: .45 + .55 * min(1, max(0, p[2] / size)), wide, .1, 2)
     g.save(name)
 
-def lotus(name, seed, pads=9):
-    """Round leaves lying on the water, a few held up, and a flower or two; petals and stems from flat pieces."""
-    g = Plant(seed); r = g.r
-    def disc(at, rad, tilt, cup, kind, tint, notch=.35):
-        k = g.k; m = 15; n = np.array([tilt[0], tilt[1], 1.]); n /= np.linalg.norm(n); a = np.cross(n, [.3, 1, 0]); a /= np.linalg.norm(a); b = np.cross(n, a); turn = r.random() * 6.283
-        for j in range(m + 1):
-            q = turn + notch / 2 + (6.283 - notch) * j / m; w = rad * (1 + .05 * np.sin(j * 2.4)); v = a * np.cos(q) + b * np.sin(q)
-            for t in (0., .7, 1.): g.p.append(np.array(at) + v * w * t + n * cup * rad * t * t); e = n - v * cup * t; g.n.append(e / np.linalg.norm(e)); g.uv.append((t, .5 + .5 * np.sin(j * 1.7))); g.d.append((int(255 * (.8 + .2 * t)), 40, tint, kind))
-        for j in range(m):
-            for t in (0, 1): c = k + j * 3 + t; g.i += [c, c + 1, c + 4, c, c + 4, c + 3]
-        g.k += 3 * (m + 1)
-    spots = []
-    while len(spots) < pads:
-        p = r.normal(0, 1.1, 2); w = r.uniform(.28, .62)
-        if all(np.hypot(*(p - q)) > (w + v) * .86 for q, v in spots): spots.append((p, w))
-    for i, (p, w) in enumerate(spots):
-        up = i % 4 == 3; h = r.uniform(.35, .7) if up else .02 + .004 * i
-        if up: g.tube([(p[0], p[1], -.3), (p[0] + .03, p[1], h)], [.018, .014], 230, .7, 4, .3)
-        disc((p[0], p[1], h), w, r.normal(0, .22 if up else .02, 2), .28 if up else .03, 220, int(r.integers(30, 226)))
-    for i in range(2 if seed % 2 else 1):
-        p = r.normal(0, .8, 2); h = r.uniform(.5, .85); g.tube([(p[0], p[1], -.3), (p[0], p[1], h)], [.016, .014], 230, .7, 4, .3)
-        for ring, (cnt, open_, ln) in enumerate(((8, 1.05, .30), (7, .62, .29), (5, .28, .24))):
-            for j in range(cnt):
-                a = (j + ring * .5) / cnt * 6.283; out = np.array([np.cos(a), np.sin(a), 0]); sd = np.array([-np.sin(a), np.cos(a), 0]); k = g.k
-                for t, w in ((0, .02), (.35, .085), (.7, .09), (1., .006)):
-                    c = np.array([p[0], p[1], h]) + out * np.sin(open_ * min(1, t * 1.3)) * ln * t + np.array([0, 0, 1]) * np.cos(open_ * t) * ln * t
-                    for e in (-1, 1): g.p.append(c + sd * w * e + out * .02 * t); n = -out * np.cos(open_) * .5 + [0, 0, 1]; g.n.append(n / np.linalg.norm(n)); g.uv.append((t, .5)); g.d.append((255, 60, 128, 240))
-                for q in range(3): c = k + q * 2; g.i += [c, c + 1, c + 3, c, c + 3, c + 2]
-                g.k += 8
-    g.save(name)
-
 if __name__ == '__main__':
     import glob; [os.remove(f) for k in ('bamboo', 'broad', 'dry', 'shrub', 'flower', 'grass', 'reed', 'lotus', 'tall') for f in glob.glob(f'{OUT}/mesh/{k}*.npz')]
     bamboo('bambooA_0', 1, 34, 1300, 1.7, 34, 2); bamboo('bambooB_0', 2, 28, 1100, 1.75, 28, 2)
@@ -124,8 +93,6 @@ if __name__ == '__main__':
     for k, (seed, n, H, cells) in dict(broadA=(5, 11, 9, (2, 3)), broadB=(6, 9, 8, (3, 2))).items():
         for l, (c, z) in enumerate(((1300, 1.05), (420, 1.6), (130, 2.5), (34, 4.4))): broad(f'{k}_{l}', seed, cells, n, c, z, trunk=l < 3, H=H)
     for l, (c, z) in enumerate(((1100, .95), (330, 1.55), (110, 2.4), (30, 4.2))): broad(f'dry_{l}', 9, (4,), 10, c, z, trunk=l < 3, H=8., R=3.9, flat=.42)
-    # Trees that cling to the rock: wide, flat shelves on a bent trunk.
-    for l, (c, z) in enumerate(((60, 2.9), (16, 5.2))): broad(f'tall_{l}', 21, (2, 3), 5, c, z, trunk=l < 1, R=4.6, H=8., low=.3, flat=.3)
     broad('shrub_0', 11, (6, 6, 3), 6, 190, .72, trunk=False, R=1.5, H=1.9, low=-.05, flat=.8); broad('shrub_1', 11, (6, 3), 6, 44, 1.5, trunk=False, R=1.5, H=1.9, low=-.05, flat=.8)
     broad('flower_0', 13, (7,), 4, 60, .72, trunk=False, R=.85, H=1.1, low=0., flat=.8)
-    tuft('grass_0', 14, 4, .62, 5, 1.7, .4); tuft('reed_0', 15, 6, 1.9, 5, .8, .6); lotus('lotus_0', 31, 9); lotus('lotusB_0', 32, 7)
+    tuft('grass_0', 14, 4, .62, 5, 1.7, .4); tuft('reed_0', 15, 6, 1.9, 5, .8, .6)

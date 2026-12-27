@@ -103,7 +103,7 @@ class Solid:
             def skirt(u, v): a = u * 6.2832; w = .118 + .165 * v ** .85 + .013 * v * np.sin(a * 11 + 1.5 * np.sin(a * 2)); return waist * (1 - v) + foot * v + np.array([np.cos(a) * w, np.sin(a) * w * .86, 0])
             cloth(skirt, 66, 14, lambda u, v: rgb(sash or robe) if v > .93 else rgb(robe) * (.9 if v > .895 else 1)); cloth(lambda u, v: np.array([(u - .5) * (.085 + .03 * v), waist[1] + .134 + .13 * v, waist[2] - .02 - .5 * v]), 2, 5, rgb(top))
         if sash: cloth(lambda u, v: waist + [np.cos(u * 6.2832) * .134, np.sin(u * 6.2832) * .112, .055 - .10 * v], 30, 2, rgb(sash))
-        for e, h in (('el', 'hl'), ('er', 'hr')):  # sleeves that widen towards the hand
+        for e, h in (('el', 'hl'), ('er', 'hr')) if robe else ():  # sleeves that widen towards the hand
             a, b = J[e], J[h]; w = (b - a) / np.linalg.norm(b - a); x = np.cross(w, [0, 0, 1.] if abs(w[2]) < .8 else [0, 1., 0]); x /= np.linalg.norm(x); y = np.cross(w, x)
             cloth(lambda u, v: a + (b - a) * (v * 1.05 - .1) + (x * np.cos(u * 6.2832) + y * np.sin(u * 6.2832)) * (.044 + .052 * v ** 1.6) - np.array([0, 0, .05]) * v ** 2, 16, 6, lambda u, v: rgb(sash) if sash and v > .85 else T)
         put = lambda v: rot((np.array(v) * k)[None])[0] + np.array(at)

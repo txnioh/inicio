@@ -33,7 +33,7 @@ def tube(pts, rad, sides=6, shade=.75, kind=128):
     for j in range(n - 1):
         for q in range(sides): a = k + j * (sides + 1) + q; I.extend([a, a + 1, a + sides + 1, a + 1, a + sides + 2, a + sides + 1])
 def leaf(p, way, up, size, kind, shade=1.):
-    way = way / np.linalg.norm(way); side = np.cross(way, up); side /= np.linalg.norm(side) + 1e-9; up = np.cross(side, way); k = len(P); cup = r.uniform(-.05, .3); dr = r.uniform(.0, .45); tw = r.normal(0, .25); y0, x0 = divmod(kind, 2); wide = 1. if kind < 2 else .95; tint = int(r.integers(40, 216))
+    way = way / np.linalg.norm(way); side = np.cross(way, up); side /= np.linalg.norm(side) + 1e-9; up = np.cross(side, way); k = len(P); cup = r.uniform(-.05, .3); dr = r.uniform(.0, .45); tw = r.normal(0, .25); y0, x0 = divmod(kind, 2); wide = 1. if kind < 2 else .72; tint = int(r.integers(40, 216))
     if kind == 2: cup = r.uniform(.3, .9); dr = r.uniform(.2, .9)
     for j in range(5):
         t = j / 4
@@ -53,19 +53,20 @@ def grow(p, w, length, rad, depth, leaves, tone, droop):
     pts = np.array(pts); tube(pts, np.linspace(rad, max(.0016, rad * .35), n + 1), 4 if rad > .004 else 3)
     for i in range(1, n):
         if depth and r.random() < 1.15 / n: s = r.normal(0, 1, 3) * [1, .8, .8] + w * .9; grow(pts[i], s, length * r.uniform(.35, .65), rad * .55, depth - 1, leaves, tone, droop)
-        if r.random() < leaves * length / n * 13: hang(pts[i], tone)
+        if r.random() < leaves * length / n * 19: hang(pts[i], tone)
     if r.random() < leaves * 1.2: hang(pts[-1], tone)
 def hang(p, tone, size=None, shade=None):
     a = r.random() * 6.283; k = r.choice(4, p=tone); out = np.array([np.cos(a), np.sin(a), r.uniform(-1.1, .15)])
     if k == 2: out[2] -= 1.2
-    s = size or {0: .125, 1: .115, 2: .12, 3: .12}[k] * r.uniform(.6, 1.25); stem = p + out * .035 + r.normal(0, .008, 3); tube([p, (p + stem) / 2 - [0, 0, .004], stem], [.0014] * 3, 3, .8, 100)
+    s = size or {0: .098, 1: .09, 2: .092, 3: .095}[k] * r.uniform(.55, 1.3); stem = p + out * .035 + r.normal(0, .008, 3); tube([p, (p + stem) / 2 - [0, 0, .004], stem], [.0014] * 3, 3, .8, 100)
     # Climber leaves turn their faces to the light: up, and towards the open river.
     leaf(stem, out + [0, 0, -.25], np.array([.35, -.55, .8]) + r.normal(0, .45, 3), s, k, shade or r.uniform(.72, 1.))
-UP, LOW = (.60, .24, .06, .10), (.62, .16, .02, .20)
+UP, LOW = (.56, .07, .25, .12), (.60, .12, .04, .24)
 def limb(points, r0, r1, kids, length, leaves, tone, droop=.4, wob=.02):
     p = spline(np.array([at(*q) for q in points]), 10, wob); tube(p, np.linspace(r0, r1, len(p)), 8)
     for k in range(kids):
         i = int(len(p) * r.uniform(.12, .99)); w = p[min(i + 1, len(p) - 1)] - p[i - 1]; w /= np.linalg.norm(w); grow(p[i], w * .7 + r.normal(0, .75, 3) * [1, .8, 1], length * r.uniform(.5, 1.2), max(.003, (r0 + (r1 - r0) * i / len(p)) * .4), 2, leaves, tone, droop)
+    for k in range(kids): i = int(len(p) * r.uniform(.05, .95)); grow(p[i], r.normal(0, 1, 3) * [1, .6, 1] + [0, 0, .3], length * r.uniform(.5, 1.1), .0035, 2, 0., tone, .1)  # bare twigs
     return p
 # Pixels of the photograph, and how far away the branch is.
 limb([(-420, 640, 3.2), (0, 515, 3.1), (150, 482, 3.1), (270, 466, 3.0), (370, 440, 3.0), (470, 462, 2.9), (560, 500, 2.9)], .022, .004, 15, .55, .55, UP)
@@ -81,10 +82,10 @@ for a, b, c, d, z in ((240, 740, 225, 1010, 2.8), (330, 830, 330, 960, 3.), (120
 # The tangle at the lower left, thicker towards the corner.
 for q in ([(-400, 1330, 3.6), (0, 1392, 3.5), (120, 1404, 3.5), (240, 1420, 3.4), (330, 1500, 3.4)], [(-400, 1480, 3.2), (0, 1545, 3.2), (80, 1600, 3.2), (170, 1662, 3.1), (240, 1770, 3.1), (330, 1850, 3.), (420, 1960, 3.)], [(-400, 1750, 3.), (0, 1715, 3.1), (60, 1770, 3.1), (190, 1748, 3.1), (330, 1760, 3.)],
           [(-400, 1180, 3.8), (0, 1240, 3.7), (150, 1215, 3.7), (270, 1290, 3.6), (380, 1330, 3.6), (470, 1350, 3.5), (520, 1420, 3.5), (515, 1520, 3.5)], [(-400, 2050, 2.8), (0, 1980, 2.8), (180, 1930, 2.8), (350, 1960, 2.8), (520, 1900, 2.8)], [(60, 1000, 3.6), (90, 1200, 3.6), (70, 1400, 3.5), (90, 1640, 3.4), (60, 1800, 3.3)]):
-    limb(q, .016, .004, 12, .42, .6, LOW, .5)
+    limb(q, .016, .004, 16, .42, .85, LOW, .5)
 edge = lambda y: np.interp(y, [900, 1000, 1150, 1300, 1420, 1500, 1650, 1800, 1900, 2000, 2150], [60, 250, 330, 380, 440, 520, 545, 570, 640, 600, 620])
 k = 0
-while k < 230:
+while k < 900:
     y = 2220 - 1280 * r.random() ** 1.5; x = r.uniform(-420, edge(y) + 20); dn = fbm(np.array(x / 130), np.array(y / 130), 3, 4)
     if dn < -.12 or r.random() > .35 + .65 * smooth(1000, 1700, y): continue
     z = r.uniform(2.7, 4.6); p = at(x, y, z); hang(p, LOW, shade=float(np.clip(1.08 - (z - 2.7) * .33 - .18 * smooth(0, -.3, dn) + r.normal(0, .06), .3, 1))); k += 1
