@@ -16,7 +16,13 @@ for f in sorted(os.listdir(OUT + '/mesh')):
     m['uv'] = put(np.round(uv * (65535 if uv.max() <= 1.001 and f[:-4] not in PROPS else 1)).astype('<u2'))
     m['index'] = put(idx.astype('<u4' if m['wide'] else '<u2')); info['meshes'][f[:-4]] = m
     if 'skin' in z: m['skin'] = put(z['skin'][order])
+    if 'wink' in z: m['wink'] = put(np.c_[np.round((z['wink'][order][:, [0, 2, 1]] * [1, 1, -1]) / .03 * 32767).clip(-32767, 32767).astype('<i2'), np.zeros(len(p), '<i2')])
 info['people'] = json.load(open(OUT + '/people.json'))
+moves = np.load(OUT + '/moves.npz'); info['moves'] = {}
+for k in sorted({k.split('_')[0] for k in moves}):
+    if f'{k}_walk' not in moves: continue
+    i16s = lambda a: put(np.round(a * 8192).clip(-32767, 32767).astype('<i2')); v = moves[f'{k}_info'].round(4).tolist()
+    info['moves'][k] = dict(zip(('cycle', 'step', 'planted', 'front', 'wide', 'turn'), v), foot=moves[f'{k}_foot'].round(4).tolist(), walk=i16s(moves[f'{k}_walk']), rows=len(moves[f'{k}_walk']), still=i16s(moves[f'{k}_still']), stills=len(moves[f'{k}_still']))
 w = np.load(OUT + '/world.npz'); a = w['plants']; kinds = list(w['kinds'])
 info['near'] = dict(x=-140, z=-370, nx=281, nz=501, h=put(i16(w['near'][::-1], -4, 16)), cover=put((w['cover'][::-1] * 255).astype('u1')), shore=put((w['shore'][::-1].clip(-12, 51.5) * 4 + 48).astype('u1')), right=put(w['right'][::-1].astype('u1')))
 far = w['far']; lo, hi = float(far.min()), float(far.max()); info['far'] = dict(rings=far.shape[0], spokes=far.shape[1], r0=120, r1=3600, lo=lo, hi=hi, h=put(i16(far, lo, hi)))

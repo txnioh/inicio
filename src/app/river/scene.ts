@@ -4,17 +4,17 @@ import {
   solidFragment, solidVertex, veilFragment, veilVertex, waterFragment, waterVertex,
 } from './light';
 import { lens } from './lens';
-import { crowd, type Skeletons } from './people';
+import { crowd, type Skeletons, type Take } from './people';
 import { cast } from './cast';
 
 /** In metres: x to the right, y up from the water, z towards the bridge. The models come from scripts/river. */
-type Model = { lo: number[]; size: number[]; n: number; count: number; pos: number; nor: number; data: number; uv: number; index: number; wide: boolean; skin?: number };
+type Model = { lo: number[]; size: number[]; n: number; count: number; pos: number; nor: number; data: number; uv: number; index: number; wide: boolean; skin?: number; wink?: number };
 type Info = {
   meshes: Record<string, Model>; plants: { kind: string; lod: number; n: number; at: number }[];
   near: { x: number; z: number; nx: number; nz: number; h: number; cover: number; shore: number; right: number };
   far: { rings: number; spokes: number; r0: number; r1: number; lo: number; hi: number; h: number };
   stones: { n: number; at: number };
-  people: Skeletons;
+  people: Skeletons; moves: Record<string, Omit<Take, 'walk' | 'still'> & { walk: number; rows: number; still: number; stills: number }>;
 };
 /** Models of each plant from the most to the least detailed, and how far away each one takes over. */
 const PLANTS: Record<string, { models: string[]; reach: number[]; radius: number; mirror: boolean }> = {
@@ -38,7 +38,7 @@ async function unpack(response: Response) {
 }
 
 export async function river(canvas: HTMLCanvasElement, still: boolean, signal: AbortSignal, onProgress: (part: number) => void, onMove: () => void) {
-  const pictures = ['sprays', 'leaves'] as const;
+  const pictures = ['sprays', 'leaves', 'people'] as const;
   let done = 0;
   const got = <V,>(value: V) => { onProgress(++done / (pictures.length + 2)); return value; };
   const get = async (file: string) => {
@@ -49,7 +49,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   const [{ info, buffer, start }, ...images] = await Promise.all([
     get('river.bin').then(got).then(unpack).then(got),
     ...pictures.map(name => get(`${name}.webp`).then(r => r.blob())
-      .then(blob => createImageBitmap(blob, { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })).then(got)),
+      .then(blob => createImageBitmap(blob, { premultiplyAlpha: name === 'people' ? 'none' : 'premultiply', colorSpaceConversion: 'none' })).then(got)),
   ]);
   const release = () => images.forEach(image => image.close());
   if (signal.aborted) { release(); throw new DOMException('Aborted', 'AbortError'); }
@@ -99,6 +99,7 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
     g.setAttribute('data', new T.BufferAttribute(new Uint8Array(buffer, start + m.data, m.n * 4), 4, true));
     g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(buffer, start + m.uv, m.n * 2), 2, !plain));
     if (m.skin !== undefined) { const skin = new T.InterleavedBuffer(new Uint8Array(buffer, start + m.skin, m.n * 8), 8); g.setAttribute('joints', new T.InterleavedBufferAttribute(skin, 4, 0)); g.setAttribute('weights', new T.InterleavedBufferAttribute(skin, 4, 4, true)); }
+    if (m.wink !== undefined) g.setAttribute('wink', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(new Int16Array(buffer, start + m.wink, m.n * 4), 4), 3, 0, true));
     g.setIndex(new T.BufferAttribute(m.wide ? new Uint32Array(buffer, start + m.index, m.count) : new Uint16Array(buffer, start + m.index, m.count), 1));
     return g;
   }
@@ -264,7 +265,8 @@ export async function river(canvas: HTMLCanvasElement, still: boolean, signal: A
   // --- People -----------------------------------------------------------------------------
   const bamboo = keep(new T.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: solidFragment, uniforms: shared }));
   const folk = crowd(cast(raft, second, heightAt), {
-    info: info.people, model, scene, shared, sun: SUN, still, ground: heightAt, keep,
+    moves: Object.fromEntries(Object.entries(info.moves).map(([k, m]) => { const numbers = (at: number, rows: number) => Float32Array.from(new Int16Array(buffer, start + at, rows * 22), x => x / 8192); return [k, { ...m, walk: numbers(m.walk, m.rows), still: numbers(m.still, m.stills) }]; })),
+    info: info.people, picture: map.people, model, scene, shared, sun: SUN, still, ground: heightAt, keep,
     pole(geometry) { // a plain rod takes the look of wood
       const n = geometry.getAttribute('position').count;
       if (!geometry.hasAttribute('data')) { geometry.setAttribute('data', new T.BufferAttribute(new Uint8Array(n * 4).map((_, i) => [176, 142, 88, 255][i % 4]), 4, true)); geometry.setAttribute('uv', new T.BufferAttribute(new Float32Array(n * 2).map((_, i) => i % 2 ? 0 : 3), 2)); }

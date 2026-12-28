@@ -1,0 +1,17 @@
+// The woman in the long coat as the page moves her, on flat ground: every bone at 32 moments of a cycle, the middle of eight.
+// node scripts/river/walker.mjs <out.json> [touch.json]
+import { createServer } from 'vite'; import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
+const [out, touched] = process.argv.slice(2), N = 32, FINE = 4, raw = gunzipSync(readFileSync('public/river/river.bin')), buffer = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), head = raw.readUInt32LE(0), info = JSON.parse(raw.subarray(4, 4 + head)), start = 4 + head;
+const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true } });
+const T = await vite.ssrLoadModule('three'), { crowd } = await vite.ssrLoadModule('/src/app/river/people.ts'), { cast } = await vite.ssrLoadModule('/src/app/river/cast.ts');
+const moves = Object.fromEntries(Object.entries(info.moves).map(([k, m]) => { const n = (at, rows) => Float32Array.from(new Int16Array(buffer, start + at, rows * 22), x => x / 8192); return [k, { ...m, walk: n(m.walk, m.rows), still: n(m.still, m.stills) }]; }));
+const her = cast(new T.Object3D(), new T.Object3D(), () => 0)[8], R = 4000, path = new T.CatmullRomCurve3(Array.from({ length: 64 }, (_, i) => new T.Vector3(R * Math.cos(i / 32 * Math.PI), 0, R * Math.sin(i / 32 * Math.PI))), true); path.arcLengthDivisions = 4000;
+const person = { ...her, path, start: 0, rests: [], aside: 0, touch: touched ? JSON.parse(readFileSync(touched, 'utf8')).abrigo : undefined };
+const quad = () => new T.BufferGeometry(), folk = crowd([person], { moves, info: info.people, picture: new T.Texture(), model: quad, scene: new T.Scene(), shared: {}, sun: [0, 1, 0], still: false, ground: () => 0, keep: x => x, pole: () => null }), f = folk.folks[0], camera = new T.PerspectiveCamera();
+f.phase = 0; f.turns = 0; f.along = 0; const rate = f.pace / (2 * f.stride), dt = 1 / (rate * N * FINE), rows = Array.from({ length: N }, () => []); let t = 0;
+const follow = () => { const p = f.old.x > 1e8 ? path.getPointAt(0) : f.old; camera.position.set(p.x, 1, p.z + 8); camera.lookAt(p.x, 1, p.z); camera.updateMatrixWorld(); };
+folk.move(t, 0, camera, 3); let worst = 0; f.pause = 1e9;
+for (let i = 1; i <= N * FINE * 12; i++) { t += dt; follow(); folk.move(t, dt, camera, 3); if (i % FINE === 0 && i > N * FINE * 4) rows[(i / FINE) % N].push([f.body.turn.map(q => q.toArray()), f.body.at.map(p => p.toArray()), f.phase]); f.look[0] = f.look[1] = 0; }
+const mean = rows.map((r, n) => { r.forEach(q => { worst = Math.max(worst, Math.abs(((q[2] - n / N + 1.5) % 1) - .5)); }); return { turn: r[0][0].map((_, b) => { const s = [0, 0, 0, 0], a = r[0][0][b]; for (const q of r) { const g = q[0][b], k = Math.sign(g[0] * a[0] + g[1] * a[1] + g[2] * a[2] + g[3] * a[3]) || 1; g.forEach((x, c) => { s[c] += x * k; }); } const l = Math.hypot(...s); return s.map(x => +(x / l).toFixed(6)); }), at: r[0][1].map((_, b) => [0, 1, 2].map(c => +(r.reduce((s, q) => s + q[1][b][c], 0) / r.length).toFixed(6))) }; });
+writeFileSync(out, JSON.stringify({ bones: info.people.bones, cycle: 1 / rate, stride: f.stride, pace: f.pace, planted: f.gait.planted, front: f.gait.front, colors: her.colors, frames: mean }));
+console.log(out, 'cycle', (1 / rate).toFixed(3), 's, step', f.stride.toFixed(3), 'm, pace', f.pace.toFixed(2), 'turns', rows[0].length, 'phase off', worst.toExponential(1)); await vite.close();

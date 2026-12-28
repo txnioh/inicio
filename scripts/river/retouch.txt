@@ -1,0 +1,24 @@
+CÓMO RETOCAR EL ANDAR
+
+Abajo está el andar grabado, bloqueado. Tú trabajas en una capa vacía encima, «Mi toque»: no puedes estropear nada.
+
+1. Pasa el ratón por la vista y pulsa ESPACIO para verla andar. ESPACIO otra vez, para parar.
+2. Ve a una de las marcas de la línea de tiempo: contacto, bajada, paso o subida.
+3. Haz clic en un aro y pulsa R para girarlo (o G para mover la cadera y los pies). Clic para aceptar.
+   La clave se guarda sola. Ctrl+Z deshace.
+4. Guarda con Ctrl+S (Cmd+S en Mac).
+
+AROS
+ amarillo   cadera, pecho y cabeza
+ azul       lado izquierdo     rojo   lado derecho
+
+CONSEJOS
+- Orden: cadera, pecho, cabeza, brazos, manos.
+- Ajusta poco: con 5 grados ya se nota.
+- El suelo pasa a su velocidad. Un pie apoyado tiene que ir con él.
+  Si alargas el paso en los dos pies, este suelo no se entera, pero el del río sí.
+- Para que ande más despacio o más deprisa: Output > Frame Rate.
+- Para quitar lo hecho en un aro: selecciónalo, A en la línea de tiempo y X.
+
+El abrigo y el pelo aquí van grabados. En el río se calculan solos y siguen tu retoque.
+Los dedos, las paradas y los gestos no se cambian desde aquí.

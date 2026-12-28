@@ -189,11 +189,21 @@ kind of leaf and stone. `scene.ts` has the rest. Shade is drawn once into three 
 peaks, raft), since only the raft moves and its map travels with it. The river is drawn from
 a second view from below, and slow machines get fewer pixels.
 
-`people.py` models the people: two bodies, five heads of hair, four sets of clothes and what they
-carry, on 88 bones. Beside those a pose moves there are helpers: half joints that keep the volume
-of a bent knee or elbow, twists along the arms, fingers, eight chains round the waist for a coat
-and others for long hair. `people.ts` moves them, after the adventure game the style comes from,
-measured frame by frame. A foot on the ground is fixed to the world and the legs are solved to
+The people start from four of pixiv's sample models for VRoid Studio: Sendagaya Shino, Sakurada
+Fumiriya, HairSample_Female and HairSample_Male, all [CC0](https://vroid.pixiv.help/hc/en-us/articles/4402614652569).
+`vroid.py` takes them apart and lays heads, hair, hands and clothes on 88 bones of our own; it
+closes a dress into a coat, draws a hoodie out into a parka and fits life jackets, packs and hats
+over them. `paint.py` turns their painted cloth and hair into folds that any colour can tint. Beside
+the bones a pose moves there are helpers: half joints that keep the volume of a bent knee or elbow,
+twists along the arms, fingers, eight chains round the waist for a coat and others for long hair
+(`people.py`). `people.ts` moves them with takes of a real person from
+[100STYLE](https://www.ianxmason.com/100style/) by Ian Mason ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)),
+changed as follows. `mocap.py` finds the steps in a take, keeps eight cycles in a row and says them again in the angles of our
+skeleton, in parts of a leg; the page fits them to each body and pace, widens the arms and the hips of women a little, and adds
+the fingers, which were not recorded. How a foot travels between two prints is kept apart from where they are, as
+[Valve did](https://history.siggraph.org/wp-content/uploads/2022/06/2021-Talks-Heuvel_The-Right-Foot-in-the-Wrong-Place.pdf) for Half-Life: Alyx. The walk of the woman in the long coat can be
+gone over by hand: `sh scripts/river/retoque.sh nuevo` makes `out/river/retoque/mujer-del-abrigo-1.blend`, with controls and an empty layer
+over the recording, and `sh scripts/river/retoque.sh` brings what was changed to `touch.json`. A foot on the ground is fixed to the world and the legs are solved to
 reach it, so it does not slide when its owner walks, turns, stops or sets off; coats and hair are
 simulated and kept out of the legs and the back. `cast.ts` says who is there, dressed how, where
 they go and where they stop.
@@ -207,6 +217,11 @@ darker corners and grain 24 times a second.
 scripts/river/build.sh                  # everything, about two minutes
 ONLY=props,pack scripts/river/build.sh  # some of the steps
 ```
+
+The models and the takes are not kept here. For `ONLY=moves`, put the `FW` and `ID` files of the styles named in
+`mocap.py`, and `Frame_Cuts.csv`, from [Zenodo](https://zenodo.org/records/8127870) into `out/river/mocap`. For `ONLY=people`, unzip each one from
+[OpenGameArt](https://opengameart.org/content/vroid-studio-cc0-models) into `out/river/vrm/<name of the zip>`
+and its pictures, as PNG files under their own names, into `out/river/vrm/tex/<name of the zip>`.
 
 ## MiOlivo
 

@@ -45,6 +45,7 @@ export default function River() {
       <footer className="river-caption">
         <h1>Yangshuo, Guangxi</h1>
         <p data-off={moved || !ready}><span className="river-mouse">Drag to look around, scroll or W A S D to move</span><span className="river-touch">Drag to look around, pinch to move</span></p>
+        <small>Walks adapted from <a href="https://www.ianxmason.com/100style/">100STYLE</a> by Ian Mason, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
       </footer>
     </main>
   );

@@ -9,6 +9,8 @@
 .river-caption h1, .river-caption p { margin: 0; font: inherit; }
 .river-caption p { transition: opacity 600ms ease; }
 .river-caption p[data-off='true'] { opacity: 0; }
+.river-caption small { display: block; font-size: 11px; line-height: 16px; opacity: .8; }
+.river-caption a { color: inherit; pointer-events: auto; text-underline-offset: 2px; }
 .river-touch { display: none; }
 /* The link back lies over leaves and sky. */
 .back-to-index:has(~ .river-page) { color: #fff; text-shadow: 0 0 10px #0d1f14cc, 0 1px 3px #0d1f14; }
